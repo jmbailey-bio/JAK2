@@ -10,6 +10,7 @@ Fully portable & 100% offline-reproducible once .cache/depmap/ is populated.
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -77,7 +78,8 @@ PANEL_GENES: list[tuple[str, str]] = [
 # Exon 12-18: JH2 pseudokinase (aa 545-809; V617F in Exon 14; R683 in Exon 16);
 # Exon 19-25: JH1 tyrosine kinase (aa 849-1124).
 V617F_GRCH38_POS = 5073770  # chr9:5,073,770 G>T (Exon 14)
-PCM1_JAK2_BP_POS = 5080229  # chr9:5,080,229 (Exon 17 start in ACH-001119 Mac-2A)
+PCM1_JAK2_BP_POS = 5080229  # chr9:5,080,229 (Exon 17 minor junction in ACH-001119 Mac-2A, 4 reads)
+PCM1_JAK2_EX18_BP_POS = 5080533  # chr9:5,080,533 (Exon 18 dominant junction in ACH-001119 Mac-2A, 28 reads)
 
 
 def download_if_missing(filename: str, url: str) -> Path:
@@ -145,31 +147,60 @@ def find_col(columns: list[str], symbol: str) -> str | None:
     return None
 
 
-def classify_exon_domain(exon_num: int | None) -> str:
-    if exon_num is None:
-        return "Intronic/Unmapped"
-    if exon_num <= 2:
-        return "5_UTR"
-    if 3 <= exon_num <= 9:
+def classify_uniprot_domain(aa_pos: int | None) -> str:
+    """Exact UniProt O60674 (1,132 aa) domain boundaries."""
+    if aa_pos is None:
+        return "NonCoding/Unmapped"
+    if aa_pos < 37:
+        return "N_Terminal"
+    if 37 <= aa_pos <= 380:
         return "FERM_Domain"
-    if 10 <= exon_num <= 11:
+    if 381 <= aa_pos <= 400:
+        return "FERM_SH2_Linker"
+    if 401 <= aa_pos <= 482:
         return "SH2_Like_Domain"
-    if 12 <= exon_num <= 18:
+    if 483 <= aa_pos <= 544:
+        return "SH2_JH2_Linker"
+    if 545 <= aa_pos <= 809:
         return "JH2_Pseudokinase"
-    return "JH1_Tyrosine_Kinase"
+    if 810 <= aa_pos <= 848:
+        return "JH2_JH1_Linker"
+    if 849 <= aa_pos <= 1124:
+        return "JH1_Tyrosine_Kinase"
+    return "C_Terminal"
 
 
 def build_sgrna_audit(ens_data: dict[str, Any]) -> pd.DataFrame:
     canon_tr = next(tr for tr in ens_data.get("Transcript", []) if tr.get("is_canonical"))
     exons = [(i, int(ex["start"]), int(ex["end"])) for i, ex in enumerate(canon_tr.get("Exon", []), 1)]
+    cds_start = int(canon_tr["Translation"]["start"])
+    cds_end = int(canon_tr["Translation"]["end"])
 
-    def map_pos(pos: int) -> tuple[int | None, str]:
+    # JAK2 lies on + strand: compute exact coding nucleotide offsets for UniProt O60674 AA mapping
+    coding_exons: list[tuple[int, int, int, int]] = []
+    cum_nt = 0
+    for ex_i, st, en in exons:
+        cst = max(st, cds_start)
+        cen = min(en, cds_end)
+        if cst <= cen:
+            coding_exons.append((ex_i, cst, cen, cum_nt))
+            cum_nt += (cen - cst + 1)
+
+    def map_pos(pos: int) -> tuple[int | None, int | None, str]:
+        ex_found = None
         for ex_i, st, en in exons:
             if st <= pos <= en:
-                return ex_i, classify_exon_domain(ex_i)
-        # Nearest exon fallback if cut falls near splice boundary
-        best_i, best_d = min(((ex_i, min(abs(pos - st), abs(pos - en))) for ex_i, st, en in exons), key=lambda t: t[1])
-        return (best_i if best_d <= 15 else None), (classify_exon_domain(best_i) if best_d <= 15 else "Intronic")
+                ex_found = ex_i
+                break
+        if ex_found is None:
+            best_i, best_d = min(((ex_i, min(abs(pos - st), abs(pos - en))) for ex_i, st, en in exons), key=lambda t: t[1])
+            ex_found = best_i if best_d <= 15 else None
+        aa_found = None
+        for _, cst, cen, cum in coding_exons:
+            if cst <= pos <= cen:
+                aa_found = ((cum + (pos - cst)) // 3) + 1
+                break
+        return ex_found, aa_found, classify_uniprot_domain(aa_found)
 
     rows: list[dict[str, Any]] = []
     for lib_name, fname, dual in [
@@ -188,9 +219,10 @@ def build_sgrna_audit(ens_data: dict[str, Any]) -> pd.DataFrame:
                 chrom = parts[0]
                 pos = int(parts[1])
                 strand = parts[2] if len(parts) > 2 else ""
-                ex_num, dom = map_pos(pos)
+                ex_num, aa_pos, dom = map_pos(pos)
                 dist_v617f = pos - V617F_GRCH38_POS
-                dist_pcm1 = pos - PCM1_JAK2_BP_POS
+                dist_pcm1_17 = pos - PCM1_JAK2_BP_POS
+                dist_pcm1_18 = pos - PCM1_JAK2_EX18_BP_POS
                 rows.append(
                     {
                         "Library": lib_name,
@@ -202,12 +234,15 @@ def build_sgrna_audit(ens_data: dict[str, Any]) -> pd.DataFrame:
                         "Strand": strand,
                         "Canonical_Transcript": canon_tr["id"],
                         "Exon_Number": ex_num,
+                        "UniProt_AA_Pos": aa_pos,
                         "Protein_Domain": dom,
                         "UsedByChronos": bool(r.get("UsedByChronos", True)),
                         "Distance_to_V617F_Ex14_bp": dist_v617f,
                         "Upstream_of_V617F": dist_v617f < 0,
-                        "Distance_to_PCM1_JAK2_Ex17_bp": dist_pcm1,
-                        "Cuts_Retained_PCM1_JAK2_3Prime": pos >= PCM1_JAK2_BP_POS,
+                        "Distance_to_PCM1_JAK2_Ex17_bp": dist_pcm1_17,
+                        "Cuts_Retained_PCM1_JAK2_Ex17": pos >= PCM1_JAK2_BP_POS,
+                        "Distance_to_PCM1_JAK2_Ex18_bp": dist_pcm1_18,
+                        "Cuts_Retained_PCM1_JAK2_Ex18": pos >= PCM1_JAK2_EX18_BP_POS,
                         "Cuts_JH1_Kinase_Ex19_25": (ex_num is not None and ex_num >= 19),
                     }
                 )
@@ -251,10 +286,10 @@ def main() -> None:
     exp_df = pd.read_csv(CACHE_DIR / "OmicsExpressionProteinCodingGenesTPMLogp1.csv", usecols=use_exp_cols).rename(columns={id_col_exp: "ModelID"})
     exp_df = exp_df.rename(columns={col: f"EXP_{g}" for g, col in exp_cols.items() if col is not None})
 
-    # Load 9p24.1 Absolute Copy Number (JAK2, CD274/PD-L1, PDCD1LG2/PD-L2)
+    # Load 9p24.1 & MPL Absolute Copy Number (JAK2, CD274/PD-L1, PDCD1LG2/PD-L2, MPL)
     cn_hdr = pd.read_csv(CACHE_DIR / "OmicsAbsoluteCNGene.csv", nrows=0).columns.tolist()
     id_col_cn = cn_hdr[0]
-    cn_cols = {g: find_col(cn_hdr, g) for g in ["JAK2", "CD274", "PDCD1LG2"]}
+    cn_cols = {g: find_col(cn_hdr, g) for g in ["JAK2", "CD274", "PDCD1LG2", "MPL"]}
     use_cn_cols = [id_col_cn] + [c for c in cn_cols.values() if c is not None]
     cn_df = pd.read_csv(CACHE_DIR / "OmicsAbsoluteCNGene.csv", usecols=use_cn_cols).rename(columns={id_col_cn: "ModelID"})
     cn_df = cn_df.rename(columns={col: f"CN_{g}" for g, col in cn_cols.items() if col is not None})
@@ -280,6 +315,7 @@ def main() -> None:
 
     # Summarize JAK2 mutations per model
     jak2_mut_rows = mut_df[mut_df["HugoSymbol"] == "JAK2"].copy()
+    jak2_any_mut_ids = set(jak2_mut_rows["ModelID"])
     jak2_v617f_ids = set(jak2_mut_rows[jak2_mut_rows["ProteinChange"].astype(str) == "p.V617F"]["ModelID"])
     jak2_r683_ids = set(jak2_mut_rows[jak2_mut_rows["ProteinChange"].astype(str).str.startswith("p.R683")]["ModelID"])
     jak2_mut_map = jak2_mut_rows.groupby("ModelID").apply(
@@ -296,7 +332,7 @@ def main() -> None:
     all_ids = sorted(set(ge_df["ModelID"]) | set(ot_df["ModelID"]) | jak2_v617f_ids | jak2_r683_ids | set(fus_map.keys()) | {"ACH-000267", "ACH-000815", "ACH-001203", "ACH-002254", "ACH-000806"})
     master = pd.DataFrame({"ModelID": all_ids})
     master = master.merge(
-        model_df[["ModelID", "CellLineName", "PatientID", "OncotreeLineage", "OncotreePrimaryDisease", "OncotreeSubtype"]],
+        model_df[["ModelID", "CellLineName", "PatientID", "OncotreeLineage", "OncotreePrimaryDisease", "OncotreeSubtype", "GrowthPattern", "FormulationID"]],
         on="ModelID",
         how="left",
     )
@@ -309,6 +345,10 @@ def main() -> None:
     # Fill CellLineName / Lineage for post-24Q4 OT-only models
     master["CellLineName"] = master["CellLineName"].fillna(master["OT_CellLineName"])
     master["OncotreePrimaryDisease"] = master["OncotreePrimaryDisease"].fillna(master["OT_Disease"])
+    master["FormulationID"] = master["FormulationID"].fillna("")
+    master["GrowthPattern"] = master["GrowthPattern"].fillna("")
+    cytokine_re = re.compile(r"\b(GM-?CSF|G-?CSF|hG-?CSF|IL-?3|EPO|TPO|SCF)\b", re.I)
+    master["Exogenous_Cytokine_Media"] = master["FormulationID"].map(lambda s: bool(cytokine_re.search(str(s))))
     master["Donor_Provenance"] = np.where(master["PatientID"].notna(), "Broad_24Q4_PatientID", "Post_24Q4_ModelID_Fallback")
     master["Donor_Cluster_ID"] = master["PatientID"].fillna(master["ModelID"])
     master["JAK2_Mutation"] = master["ModelID"].map(jak2_mut_map).fillna("WT")
@@ -340,7 +380,17 @@ def main() -> None:
             return "Lymphoid_NonHodgkin_Other"
         if pd.notna(cn) and cn >= 4.0:
             return "Solid_9p24_1_Amplified"
-        return "Solid_Tumor_WT_Diploid"
+        # Strict measured WT diploid solid-tumor reference:
+        # documented non-hematologic lineage, zero recorded JAK2 mutations/fusions, and measured absolute CN_JAK2 == 2
+        if (
+            lin not in ("Myeloid", "Lymphoid", "", "nan")
+            and mid not in jak2_any_mut_ids
+            and not str(row["JAK2_Fusion"])
+            and pd.notna(cn)
+            and abs(float(cn) - 2.0) < 1e-6
+        ):
+            return "Solid_Tumor_WT_Diploid"
+        return "Solid_Tumor_Other_CN_Mut_or_Unmeasured"
 
     master["Biomarker_Stratum"] = master.apply(classify_jak2_stratum, axis=1)
 
@@ -354,9 +404,10 @@ def main() -> None:
     )
     summary_cols = [
         "ModelID", "CellLineName", "PatientID", "Donor_Cluster_ID", "Donor_Provenance",
-        "OncotreeLineage", "OncotreePrimaryDisease", "OncotreeSubtype", "Biomarker_Stratum",
+        "OncotreeLineage", "OncotreePrimaryDisease", "OncotreeSubtype", "GrowthPattern",
+        "FormulationID", "Exogenous_Cytokine_Media", "Biomarker_Stratum",
         "JAK2_Mutation", "JAK2_Fusion", "Co_Mutations", "ScreenID",
-        "CN_JAK2", "CN_CD274", "CN_PDCD1LG2",
+        "CN_JAK2", "CN_MPL", "CN_CD274", "CN_PDCD1LG2",
         "GE_JAK2", "OT_26_12_GE", "EXP_JAK2", "OT_26_12_Expr",
         "GE_JAK1", "GE_TYK2", "GE_STAT5A", "GE_STAT5B", "GE_STAT3",
         "GE_MPL", "GE_CSF2RB", "GE_EPOR", "GE_BCL2L1", "GE_BCL2", "GE_MCL1", "GE_MYC", "GE_PIM1",
@@ -388,7 +439,8 @@ def main() -> None:
         ("Lymphoid_NonHodgkin_9p24_Amp", "Non-Hodgkin Lymphoid 9p24.1 Amplified (CN >= 4)"),
         ("Lymphoid_NonHodgkin_Other", "Non-Hodgkin Lymphoid (Diploid/Other)"),
         ("Solid_9p24_1_Amplified", "Solid Tumors 9p24.1 Amplified (CN >= 4)"),
-        ("Solid_Tumor_WT_Diploid", "Solid Tumors WT Diploid (Reference)"),
+        ("Solid_Tumor_Other_CN_Mut_or_Unmeasured", "Solid Tumors Other (CN != 2, JAK2-Mutated, or CN Unmeasured)"),
+        ("Solid_Tumor_WT_Diploid", "Solid Tumors Measured WT Diploid (CN = 2, JAK2 WT Reference)"),
     ]
 
     ref_24 = ge_valid[ge_valid["Biomarker_Stratum"] == "Solid_Tumor_WT_Diploid"]
@@ -559,8 +611,10 @@ def main() -> None:
     print(f"Open Targets 26.12 unique models: {len(ot_valid)} ({ot_documented_donors} documented Broad 24Q4 PatientID donors + {ot_post24q4_fallbacks} post-24Q4 ModelID fallbacks = {ot_total_clusters} deduplicated clusters)")
     print(f"JAK2 sgRNAs mapped: {len(sgrna_df)} physical protospacers (Avana={(sgrna_df['Library']=='Avana').sum()}, KY={(sgrna_df['Library']=='KY').sum()}, Humagne={(sgrna_df['Library']=='Humagne').sum()})")
     print(f"  Upstream of V617F (Ex14): {int(sgrna_df['Upstream_of_V617F'].sum())}/{len(sgrna_df)}")
-    print(f"  Cuts retained 3' PCM1-JAK2 (Ex17+): {int(sgrna_df['Cuts_Retained_PCM1_JAK2_3Prime'].sum())}/{len(sgrna_df)}")
+    print(f"  Cuts retained 3' PCM1-JAK2 Ex17 (5,080,229+): {int(sgrna_df['Cuts_Retained_PCM1_JAK2_Ex17'].sum())}/{len(sgrna_df)}")
+    print(f"  Cuts retained 3' PCM1-JAK2 Ex18 (5,080,533+): {int(sgrna_df['Cuts_Retained_PCM1_JAK2_Ex18'].sum())}/{len(sgrna_df)}")
     print(f"  Cuts JH1 Kinase Domain (Ex19-25): {int(sgrna_df['Cuts_JH1_Kinase_Ex19_25'].sum())}/{len(sgrna_df)}")
+    print(f"  Exact UniProt domain counts: {sgrna_df['Protein_Domain'].value_counts().to_dict()}")
     print("\n--- Lineage & Biomarker Stratification ---")
     print(strat_df[["Biomarker_Stratum", "N_Models_24Q4", "N_Unique_Donors_24Q4", "N_Essential_lt_neg05_24Q4", "Median_GE_24Q4_Models", "Median_GE_24Q4_Donors", "BH_FDR_24Q4_Donors", "N_Models_OT26_12", "Median_GE_OT26_12_Models"]].to_string(index=False))
     print("\n--- Top Myeloid Co-Dependencies (28-Gene Panel) ---")

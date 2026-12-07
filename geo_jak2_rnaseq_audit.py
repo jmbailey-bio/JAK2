@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Six-Cohort Human JAK2/MPN/9p24.1 Bulk RNA-seq Atlas (15 Contrasts) &
+"""Six-Cohort Human JAK2/MPN/9p24.1 Bulk RNA-seq Atlas (17 Contrasts) &
 Verbatim Empirical Calibration of Five Zero-Shot CellGemma Perturbation Runs.
 
 Cohorts analyzed directly from primary NCBI GEO supplementary matrices:
   1. GSE229712 (PMID: 37203407): Human HEL (JAK2 V617F) 48h head-to-head across
      all 4 FDA-approved MPN JAK2 inhibitors (ruxolitinib, fedratinib, momelotinib,
      pacritinib) + JAK1-selective itacitinib vs DMSO (full-library raw-count CPM).
-  2. GSE69827  (PMID: 26175413): Human SET-2 (JAK2 V617F) acute 48h ruxolitinib
-     (INC424) vs DMSO + chronic Type I persistence (INC424/ruxolitinib, SAR302503/
-     fedratinib, CYT387/momelotinib) vs naive SET-2.
+  2. GSE69827  (PMID: 26175413): Human SET-2 (JAK2 V617F) time-matched acute 4h
+     ruxolitinib (INC424) vs 4h DMSO (primary acute contrast), unmatched 48h
+     ruxolitinib vs 4h DMSO sensitivity, and chronic Type I persistence
+     (INC424/ruxolitinib, SAR302503/fedratinib) vs naive SET-2 (DESeq v1.10.1).
   3. GSE190517 (PMID: 36581736): Human HEL (JAK2 V617F) ruxolitinib-persistent
      (RuxP) & fedratinib-persistent (FedP) vs parental HEL (raw-count CPM).
   4. GSE102534 (PMID: 29907650): Human MHH-CALL4 (CRLF2-r / JAK2 I682F) head-to-head
      Type I ruxolitinib vs Type II CHZ868 vs genetic shJAK2 depletion (2 hairpins).
   5. GSE145802 (PMID: 33677043): Primary human JAK2 V617F Polycythemia Vera (PV)
-     CD34+ HSC and MEP patient progenitors vs healthy donor controls (raw-count CPM).
+     CD34+ HSC patient progenitors (14 unique patients; excluding longitudinal
+     repeat PID115star_HSC) vs 7 healthy control libraries (PID94, PID730, PID781
+     plus four 4-donor pools BC1, BC2, BC3, Haemo; raw-count CPM).
   6. GSE351196 (2026): Human 9p24.1-amplified PMBCL (Karpas-1106P) ruxolitinib vs
      vehicle, plus diploid DLBCL negative control (SU-DHL-6) (raw-count CPM).
 
@@ -40,7 +43,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.stats import binomtest, hypergeom, ttest_ind
+from scipy.stats import binomtest, fisher_exact, hypergeom, ttest_ind
 from statsmodels.stats.multitest import multipletests
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -65,7 +68,11 @@ SENTINEL_GENES: list[str] = [
     "EPOR", "MPL", "GATA1", "KLF1", "RPL17", "RPS12",
 ]
 
-RIBO_RE = re.compile(r"^(RPL|RPS|MRPL|MRPS)\d*[A-Z0-9]*$")
+# Strictly structural cytosolic (RPL/RPS) and mitochondrial (MRPL/MRPS) ribosomal protein subunits
+# Explicitly excludes non-subunit kinases/binding proteins such as RPS19BP1 and RPS6KA2
+CYTO_RIBO_RE = re.compile(r"^(?:RPL(?:P[012]|\d+(?:A|L\d?|AL)?)|RPS(?:A|\d+(?:A|X|Y\d?|L)?))$")
+MITO_RIBO_RE = re.compile(r"^(?:MRPL|MRPS)\d+[A-C]?$")
+RIBO_RE = re.compile(r"^(?:RPL(?:P[012]|\d+(?:A|L\d?|AL)?)|RPS(?:A|\d+(?:A|X|Y\d?|L)?)|(?:MRPL|MRPS)\d+[A-C]?)$")
 
 
 def clean_zero(val: float, ndigits: int = 4) -> float:
@@ -145,11 +152,16 @@ def run_de_contrast(
 
 
 def parse_gse145802_groups(cols: list[str]) -> dict[str, list[str]]:
-    """Parse primary human PV patient vs healthy donor HSC and MEP columns from GSE145802."""
-    # From verified GSM metadata (GSE145802_gsm_meta.txt):
-    # Controls: BC1, BC2, BC3, Haemo, PID730, PID781
-    # Patients (chronic & progressed PV): all other PID* donors
-    ctrl_prefixes = ("BC1_", "BC2_", "BC3_", "Haemo_", "PID730_", "PID781_")
+    """Parse primary human PV patient vs healthy control HSC and MEP columns from GSE145802.
+
+    Verified directly from GSE145802 GSM metadata (GSE145802_gsm_meta.txt):
+      - Controls (7 libraries): individual donors PID94, PID730, PID781 + four
+        4-donor pooled control libraries (BC1, BC2, BC3, Haemo).
+      - Patients (14 unique PV donors): excludes longitudinal hydroxyurea repeat
+        PID115star_HSC (same donor as baseline untreated PID115_HSC).
+    """
+    ctrl_prefixes = ("BC1_", "BC2_", "BC3_", "Haemo_", "PID94_", "PID730_", "PID781_")
+    repeat_exclude = {"PID115star_HSC", "PID115star_MEP"}
     groups: dict[str, list[str]] = {
         "PV_HSC": [],
         "Ctrl_HSC": [],
@@ -157,11 +169,16 @@ def parse_gse145802_groups(cols: list[str]) -> dict[str, list[str]]:
         "Ctrl_MEP": [],
     }
     for c in cols:
+        if c in repeat_exclude:
+            continue
         is_ctrl = c.startswith(ctrl_prefixes)
         if c.endswith("_HSC"):
             groups["Ctrl_HSC" if is_ctrl else "PV_HSC"].append(c)
         elif c.endswith("_MEP") and not c.endswith("_CMP_MEP"):
             groups["Ctrl_MEP" if is_ctrl else "PV_MEP"].append(c)
+    assert len(groups["PV_HSC"]) == 14 and len(groups["Ctrl_HSC"]) == 7, (
+        f"Expected 14 unique PV vs 7 control HSC libraries, got {len(groups['PV_HSC'])} vs {len(groups['Ctrl_HSC'])}"
+    )
     return groups
 
 
@@ -215,6 +232,8 @@ def audit_cellgemma_runs(
 
         up_genes = [g for g, s in clean_map.items() if s == "+"]
         dn_genes = [g for g, s in clean_map.items() if s == "-"]
+        cyto_ribo_up = [g for g in up_genes if CYTO_RIBO_RE.match(g)]
+        mito_ribo_up = [g for g in up_genes if MITO_RIBO_RE.match(g)]
         ribo_up = [g for g in up_genes if RIBO_RE.match(g)]
         ribo_dn = [g for g in dn_genes if RIBO_RE.match(g)]
         echo_up = [g for g in up_genes if g in src_genes]
@@ -232,6 +251,8 @@ def audit_cellgemma_runs(
                 "Conflict_Genes": ";".join(sorted(conflicts)),
                 "Up_Count": len(up_genes),
                 "Down_Count": len(dn_genes),
+                "Cyto_Ribo_Up_Count": len(cyto_ribo_up),
+                "Mito_Ribo_Up_Count": len(mito_ribo_up),
                 "Ribo_Up_Count": len(ribo_up),
                 "Ribo_Up_Pct": clean_zero(100.0 * len(ribo_up) / max(1, len(up_genes)), 2),
                 "Ribo_Down_Count": len(ribo_dn),
@@ -254,7 +275,8 @@ def audit_cellgemma_runs(
         "GSE229712_HEL_Fedratinib_48h_vs_DMSO",
         "GSE229712_HEL_Momelotinib_48h_vs_DMSO",
         "GSE229712_HEL_Pacritinib_48h_vs_DMSO",
-        "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO",
+        "GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h",
+        "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched",
         "GSE102534_MHHCALL4_Ruxolitinib_24h_vs_Veh",
         "GSE102534_MHHCALL4_CHZ868_TypeII_24h_vs_Veh",
         "GSE102534_MHHCALL4_shJAK2_vs_shSCR",
@@ -296,13 +318,20 @@ def audit_cellgemma_runs(
 
                 conc_pct = clean_zero(100.0 * n_conc / n_ov, 2) if n_ov > 0 else np.nan
                 binom_p = float(binomtest(n_conc, n_ov, 0.5, alternative="two-sided").pvalue) if n_ov > 0 else np.nan
+                # Two-sided Fisher exact test on 2x2 predicted-sign x observed-sign contingency table
+                fisher_p = float(
+                    fisher_exact(
+                        [[conc_up, len(ov_up_pred) - conc_up], [len(ov_dn_pred) - conc_dn, conc_dn]],
+                        alternative="two-sided",
+                    )[1]
+                ) if n_ov > 0 else np.nan
                 # Hypergeometric enrichment of predicted genes among empirical DEGs
                 M = len(bg_genes)
                 K = len(deg_all)
                 N_draw = len(pred_in_bg)
                 hyper_p = float(hypergeom.sf(n_ov - 1, M, K, N_draw)) if n_ov > 0 else 1.0
 
-                # Exact empirical median Log2FC of CellGemma's +RPL/+RPS predictions in this GEO contrast
+                # Exact empirical median Log2FC of CellGemma's structural ribosomal (+RPL/RPS/MRPL/MRPS) predictions
                 ribo_pred_in_bg = [g for g, s in cmap.items() if s == "+" and RIBO_RE.match(g) and g in bg_genes]
                 ribo_med_lfc = clean_zero(float(de.loc[ribo_pred_in_bg, "Log2FC"].median()), 4) if ribo_pred_in_bg else np.nan
                 ribo_pct_neg = clean_zero(100.0 * float((de.loc[ribo_pred_in_bg, "Log2FC"] < 0).mean()), 1) if ribo_pred_in_bg else np.nan
@@ -322,6 +351,7 @@ def audit_cellgemma_runs(
                         "DownPred_Overlap": len(ov_dn_pred),
                         "DownPred_Concordant": conc_dn,
                         "Binomial_TwoSided_p": binom_p,
+                        "Fisher_TwoSided_p": fisher_p,
                         "Hypergeom_Overlap_p": hyper_p,
                         "Pred_RiboUp_GEO_Median_Log2FC": ribo_med_lfc,
                         "Pred_RiboUp_GEO_Pct_Down": ribo_pct_neg,
@@ -410,23 +440,29 @@ def main() -> None:
             "Category": "Selectivity_Control", "Norm": "Full-library raw-count log2(CPM+1)",
             "mat": log2_229, "t_cols": ["sample.hel.ita_1.48h", "sample.hel.ita_2.48h"], "c_cols": ["sample.hel.dmso_1.48h", "sample.hel.dmso_2.48h"],
         },
-        # GSE69827 (SET-2 acute & Type I persistence)
+        # GSE69827 (SET-2 time-matched 4h acute, unmatched 48h sensitivity, & Type I persistence; DESeq v1.10.1)
         {
-            "Contrast": "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO",
-            "Cohort": "GSE69827", "PMID": "26175413", "Model": "SET-2 (JAK2 V617F post-ET AML)",
-            "Category": "Acute_TypeI_JAK2i", "Norm": "DESeq2 normalized log2(count+1)",
+            "Contrast": "GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h",
+            "Cohort": "GSE69827", "PMID": "26175413", "Model": "SET-2 (JAK2 V617F, time-matched 4h)",
+            "Category": "Acute_TypeI_JAK2i", "Norm": "DESeq v1.10.1 normalized log2(count+1)",
+            "mat": log2_698, "t_cols": ["s_SET2_INC_4h1", "s_SET2_INC_4h2", "s_SET2_INC_4h3"], "c_cols": ["s_SET2_DMSO_4h1", "s_SET2_DMSO_4h2", "s_SET2_DMSO_4h3"],
+        },
+        {
+            "Contrast": "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched",
+            "Cohort": "GSE69827", "PMID": "26175413", "Model": "SET-2 (JAK2 V617F, 48h vs 4h DMSO unmatched)",
+            "Category": "Acute_TypeI_Unmatched_Sensitivity", "Norm": "DESeq v1.10.1 normalized log2(count+1)",
             "mat": log2_698, "t_cols": ["s_SET2_INC_48h1", "s_SET2_INC_48h2", "s_SET2_INC_48h3"], "c_cols": ["s_SET2_DMSO_4h1", "s_SET2_DMSO_4h2", "s_SET2_DMSO_4h3"],
         },
         {
             "Contrast": "GSE69827_SET2_RuxPersistent_vs_Naive",
             "Cohort": "GSE69827", "PMID": "26175413", "Model": "SET-2 (Ruxolitinib-persistent)",
-            "Category": "TypeI_Persistence", "Norm": "DESeq2 normalized log2(count+1)",
+            "Category": "TypeI_Persistence", "Norm": "DESeq v1.10.1 normalized log2(count+1)",
             "mat": log2_698, "t_cols": ["s_SET2_INC_per1", "s_SET2_INC_per2", "s_SET2_INC_per3"], "c_cols": ["s_SET2_naive1", "s_SET2_naive2", "s_SET2_naive3"],
         },
         {
             "Contrast": "GSE69827_SET2_FedPersistent_vs_Naive",
             "Cohort": "GSE69827", "PMID": "26175413", "Model": "SET-2 (Fedratinib-persistent)",
-            "Category": "TypeI_Persistence", "Norm": "DESeq2 normalized log2(count+1)",
+            "Category": "TypeI_Persistence", "Norm": "DESeq v1.10.1 normalized log2(count+1)",
             "mat": log2_698, "t_cols": ["s_SET2_SAR_per1", "s_SET2_SAR_per2", "s_SET2_SAR_per3"], "c_cols": ["s_SET2_naive1", "s_SET2_naive2", "s_SET2_naive3"],
         },
         # GSE190517 (HEL RuxP & FedP persistence)
@@ -540,7 +576,7 @@ def main() -> None:
     meta_df = pd.DataFrame(meta_rows)
     sent_df = pd.DataFrame(sent_rows)
 
-    assert len(meta_df) == 16, f"Expected 16 contrasts, got {len(meta_df)}"
+    assert len(meta_df) == 17, f"Expected 17 contrasts, got {len(meta_df)}"
     assert meta_df["Cohort"].nunique() == 6, "Expected 6 independent human GEO cohorts"
 
     # CellGemma verbatim empirical calibration
@@ -553,7 +589,7 @@ def main() -> None:
     cal_df.to_csv(BASE_DIR / "cellgemma_jak2_concordance_audit.csv", index=False)
 
     print(f"=== PILLAR 2: 6-COHORT HUMAN JAK2 RNA-SEQ ATLAS ({len(meta_df)} CONTRASTS, {len(unique_profiles)} UNIQUE PROFILES) COMPLETE ===")
-    print(meta_df[["Contrast", "N_Treated", "N_Control", "Genes_Tested", "DEGs_Up_p05_LFC1", "DEGs_Down_p05_LFC1"]].to_string(index=False))
+    print(meta_df[["Contrast", "N_Treated", "N_Control", "Genes_Tested", "DEGs_Up_q05_LFC1", "DEGs_Down_q05_LFC1", "DEGs_Up_p05_LFC1", "DEGs_Down_p05_LFC1"]].to_string(index=False))
 
     print("\n--- Sentinel Log2FC Snapshot (Key Pathway Genes) ---")
     piv = sent_df.pivot(index="Gene", columns="Contrast", values="Log2FC")
@@ -564,7 +600,8 @@ def main() -> None:
         "GSE229712_HEL_Momelotinib_48h_vs_DMSO",
         "GSE229712_HEL_Pacritinib_48h_vs_DMSO",
         "GSE229712_HEL_Itacitinib_JAK1Only_NegCtrl",
-        "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO",
+        "GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h",
+        "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched",
         "GSE69827_SET2_RuxPersistent_vs_Naive",
         "GSE190517_HEL_RuxPersistent_vs_Parental",
         "GSE102534_MHHCALL4_Ruxolitinib_24h_vs_Veh",
@@ -578,16 +615,17 @@ def main() -> None:
     print(sub_p.round(2).to_string())
 
     print("\n--- CellGemma Verbatim Token QC ---")
-    print(qc_df[["CellGemma_Run", "Raw_Tokens", "Unique_Valid_Genes", "SameRun_OpposingSign_Conflicts", "Ribo_Up_Count", "Ribo_Up_Pct", "SourceEcho_Top10_Down"]].to_string(index=False))
+    print(qc_df[["CellGemma_Run", "Raw_Tokens", "Unique_Valid_Genes", "SameRun_OpposingSign_Conflicts", "Cyto_Ribo_Up_Count", "Mito_Ribo_Up_Count", "Ribo_Up_Count", "Ribo_Up_Pct", "SourceEcho_Top10_Down"]].to_string(index=False))
 
-    print("\n--- CellGemma Empirical Calibration (SET-2 Rux & HEL Rux & MHH-CALL4 CHZ868/shJAK2) ---")
+    print("\n--- CellGemma Empirical Calibration (SET-2 4h Matched & 48h Unmatched & HEL Rux & MHH-CALL4 CHZ868/shJAK2) ---")
     sub_cal = cal_df[cal_df["GEO_Contrast"].isin([
-        "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO",
+        "GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h",
+        "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched",
         "GSE229712_HEL_Ruxolitinib_48h_vs_DMSO",
         "GSE102534_MHHCALL4_CHZ868_TypeII_24h_vs_Veh",
         "GSE102534_MHHCALL4_shJAK2_vs_shSCR",
     ])]
-    print(sub_cal[["GEO_Contrast", "CellGemma_Run", "Filter_Mode", "Overlap_DEGs", "Concordant_DEGs", "Directional_Concordance_Pct", "Binomial_TwoSided_p", "Pred_RiboUp_GEO_Median_Log2FC", "Pred_RiboUp_GEO_Pct_Down"]].to_string(index=False))
+    print(sub_cal[["GEO_Contrast", "CellGemma_Run", "Filter_Mode", "Overlap_DEGs", "Concordant_DEGs", "Directional_Concordance_Pct", "Binomial_TwoSided_p", "Fisher_TwoSided_p", "Pred_RiboUp_GEO_Median_Log2FC", "Pred_RiboUp_GEO_Pct_Down"]].to_string(index=False))
 
 
 if __name__ == "__main__":

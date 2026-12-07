@@ -1,8 +1,11 @@
 Drug,Stratum,N_Cases,Median_Age_Yr,IQR_Age_Yr,Pct_Male_KnownSex,Pct_US_Origin,Death_N,Death_Pct,Hospitalization_N,Hospitalization_Pct,LifeThreatening_N,LifeThreatening_Pct
-ruxolitinib_oral,Global_PS,36334,69.0,22.0,47.8,69.6,5462,15.03,6318,17.39,390,1.07
-ruxolitinib_oral,MPN_Myelofibrosis_PV_Only,20623,72.0,15.0,44.7,69.7,3106,15.06,3733,18.1,256,1.24
-ruxolitinib_oral,GVHD_Only,3272,47.0,42.0,53.3,66.9,522,15.95,686,20.97,51,1.56
-ruxolitinib_topical,Dermatology_Topical_Opzelura_Excluded,7405,66.0,23.0,30.2,76.5,319,4.31,671,9.06,26,0.35
+ruxolitinib_oral,Global_PS,39629,69.0,21.0,47.8,69.2,5727,14.45,6772,17.09,393,0.99
+ruxolitinib_oral,MPN_Myelofibrosis_PV_Only,22535,73.0,16.0,44.7,69.3,3239,14.37,4003,17.76,257,1.14
+ruxolitinib_oral,MPN_Strict_Route_Concordant,20623,72.0,15.0,44.7,69.7,3106,15.06,3733,18.1,256,1.24
+ruxolitinib_oral,JAKAFI_TopicalRoute_Artifact_All,3531,70.0,18.0,,65.0,275,7.79,493,13.96,3,0.08
+ruxolitinib_oral,JAKAFI_TopicalRoute_Artifact_MPN,1912,73.0,15.0,,64.5,133,6.96,270,14.12,1,0.05
+ruxolitinib_oral,GVHD_Only,3619,51.0,41.0,53.3,67.4,557,15.39,752,20.78,53,1.46
+ruxolitinib_topical,Topical_Opzelura_Excluded,3833,54.0,29.0,30.2,87.0,44,1.15,175,4.57,23,0.6
 fedratinib,Global_PS,1371,73.0,12.0,53.1,78.1,188,13.71,291,21.23,27,1.97
 fedratinib,MPN_Myelofibrosis_PV_Only,959,73.0,12.0,53.2,76.7,128,13.35,201,20.96,24,2.5
 pacritinib,Global_PS,2956,73.0,13.0,55.6,99.0,340,11.5,549,18.57,3,0.1

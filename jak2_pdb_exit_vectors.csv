@@ -15,10 +15,10 @@ PDB,Domain,Mode,Ligand_CCD,Ligand_Name,Exit_Rank,Atom_Name,Element,Monomer_SASA_
 8BPV,JH1_Kinase,JH1_TypeI_Clinical,6T3,"Pacritinib (VONJO, Macrocycle)",2,C12,C,23.4,12.08,-11.32,143.99,107.01,-36.98
 8BPV,JH1_Kinase,JH1_TypeI_Clinical,6T3,"Pacritinib (VONJO, Macrocycle)",3,C14,C,21.13,21.13,0.0,143.99,107.01,-36.98
 8BPV,JH1_Kinase,JH1_TypeI_Clinical,6T3,"Pacritinib (VONJO, Macrocycle)",4,C8,C,18.11,6.04,-12.07,143.99,107.01,-36.98
-6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",1,CAR,C,34.72,20.38,-14.34,188.79,145.65,-43.14
-6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",2,CAQ,C,27.17,26.42,-0.75,188.79,145.65,-43.14
-6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",3,CAO,C,20.38,15.85,-4.53,188.79,145.65,-43.14
-6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",4,CAT,C,18.11,4.53,-13.58,188.79,145.65,-43.14
+6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",1,CAT,C,27.17,22.64,-4.53,193.86,184.04,-9.82
+6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",2,CAO,C,21.13,21.13,0.0,193.86,184.04,-9.82
+6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",3,CAQ,C,20.38,20.38,0.0,193.86,184.04,-9.82
+6VNE,JH1_Kinase,JH1_TypeI_Clinical,2TA,"Fedratinib (INREBIC, Type I)",4,CAR,C,20.38,20.38,0.0,193.86,184.04,-9.82
 6WTO,JH1_Kinase,JH1_TypeI_PROTAC_Ref,3JW,Baricitinib (Type I PROTAC Parent),1,CAA,C,38.49,38.49,0.0,83.49,83.49,0.0
 6WTO,JH1_Kinase,JH1_TypeI_PROTAC_Ref,3JW,Baricitinib (Type I PROTAC Parent),2,CAJ,C,18.87,18.87,0.0,83.49,83.49,0.0
 6WTO,JH1_Kinase,JH1_TypeI_PROTAC_Ref,3JW,Baricitinib (Type I PROTAC Parent),3,CAB,C,8.3,8.3,0.0,83.49,83.49,0.0

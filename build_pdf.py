@@ -40,56 +40,63 @@ FIGURE_CAPTIONS = {
         "Figure 1. Physical DepMap sgRNA Architecture, Receptor-Scaffold Stratification, Myeloid Co-Dependencies, "
         "and 2D-Normoxia E3-Ligase Asymmetry for Human JAK2 (DepMap 24Q4 N = 1,178; Open Targets 26.12 N = 1,361; "
         "1,160 Documented Broad 24Q4 PatientID Donors + 150 Post-24Q4 Model-ID Fallbacks = 1,310 Clusters). "
-        "(A) GRCh38 exon map of canonical JAK2 (ENST00000381652, Exons 3–25) showing that 12/13 (92.3%) physical "
-        "protospacers (Avana 4, KY 5, Humagne 4) cut N-terminal FERM/SH2 exons 3–11 upstream of V617F (Exon 14), "
-        "0/13 cut the JH1 kinase domain (Exons 19–25), and 0/9 Avana/KY guides reach retained 3′-kinase exons of "
-        "PCM1–JAK2 (Exon 17 breakpoint, chr9:5,080,229). (B) CSF2RB versus JAK2 Chronos dependency across myeloid "
-        "(n = 42) and Hodgkin lymphoma (n = 3) models, resolving non-circular CSF2RB-dependent wild-type AML "
-        "(5/6 essential, donor median −0.8991, q = 1.08 × 10⁻¹¹), JAK2 V617F donor collapse of HEL (−0.6180) and "
-        "HEL 92.1.7 (−0.0635, PatientID PT-q4K2cp; MPL −1.79/−1.68), and JAK1 dominance in Hodgkin line L-1236 "
-        "(−0.9501 vs. JAK2 −0.4183). (C) Myeloid co-dependency axis (CSF2RB r = +0.81, JAK1 +0.54, CCND2 +0.54, "
-        "BCL2L1 +0.51) and CRBN (0/8 essential) versus VHL (4/8 essential, paired Wilcoxon p = 0.0156; caveated "
-        "for 2D-normoxia HIF1α stabilization)."
+        "(A) GRCh38 exon map of canonical JAK2 (ENST00000381652, Exons 3–25) showing 12/13 (92.3%) physical "
+        "protospacers (Avana 4, KY 5, Humagne 4) cut exons 3–11 upstream of V617F (Exon 14; 8 FERM, 2 FERM–SH2 "
+        "linker, 0 SH2, 2 SH2–JH2 linker by UniProt O60674), 0/13 cut JH1 (Exons 19–25), and 0/9 Avana/KY guides "
+        "reach PCM1–JAK2 junctions in Avana-screened Mac-2A (Exon 17 chr9:5,080,229 and dominant Exon 18 "
+        "chr9:5,080,533; 1/4 Humagne cuts Exon 17 only). (B) CSF2RB versus JAK2 Chronos across myeloid (n = 42) "
+        "and Hodgkin lymphoma (n = 3) models, resolving CSF2RB-dependent WT AML (5/6 essential, donor median "
+        "−0.8991, q = 1.99 × 10⁻¹⁰ vs. measured WT diploid solid reference; 4/5 cultured in exogenous GM-CSF/G-CSF "
+        "media), V617F donor collapse of HEL (−0.6180) and HEL 92.1.7 (−0.0635, PT-q4K2cp; CN_MPL = 4), and JAK1 "
+        "dominance in L-1236 (−0.9501 vs. JAK2 −0.4183). (C) Myeloid co-dependency axis (CSF2RB r = +0.81, JAK1 "
+        "+0.54, CCND2 +0.54, BCL2L1 +0.51) and CRBN (0/8 essential) versus VHL (4/8 essential, Wilcoxon p = 0.0156; "
+        "caveated for 2D-normoxia HIF1α stabilization)."
     ),
     "figures/fig2_jak2_transcriptomics_cellgemma.png": (
-        "Figure 2. Six-Cohort Human Bulk RNA-seq Atlas (16 Contrasts, 82 Unique Analyzed Profiles) and Verbatim "
-        "Empirical Calibration of Five Zero-Shot CellGemma Runs. (A) Empirical log2FC heatmap (TwoSlopeNorm "
-        "vcenter = 0.0; 12 of 16 contrasts shown) contrasting primary PV patient CD34+ HSCs (GSE145802; CISH +3.14, "
-        "PIM1 +1.98, MYC +1.76, CD274 +1.10) against acute Type I inhibition in HEL (GSE229712; itacitinib JAK1-only "
-        "control yields 0 DEGs) and SET-2 (GSE69827; DUSP6 −2.97, BCL2L1 −0.91), Type I persister rebound in SET-2 "
-        "and HEL (GSE190517; DUSP6 +0.91, CCND2 +1.15), Type II CHZ868 versus ruxolitinib in MHH-CALL4 (GSE102534), "
-        "and 9p24.1 PD-L1/PD-L2 collapse in Karpas-1106P (GSE351196; PDCD1LG2 −1.62, CD274 −0.99), alongside null "
-        "or negative shifts on RPL17/RPS12. (B) Directional DEG concordance of the five archived CellGemma runs "
-        "(28.5%–31.6% upregulated ribosomal transcripts) before and after NoRibo ablation, documenting nominal HEL "
-        "concordance (71%–72%) versus severe anti-concordance in SET-2 (22%–35%, p ≤ 6.83 × 10⁻⁵) and MHH-CALL4 "
-        "CHZ868 (16%–30%, p ≤ 1.38 × 10⁻⁵)."
+        "Figure 2. Six-Cohort Human Bulk RNA-seq Atlas (17 Contrasts, 84 Unique Profiles) and Verbatim Empirical "
+        "Calibration of All Five Zero-Shot CellGemma Runs. (A) Empirical log2FC heatmap (TwoSlopeNorm vcenter = "
+        "0.0; 13 of 17 contrasts shown) contrasting donor-deduplicated primary PV CD34+ HSCs (GSE145802; 14 PV vs. "
+        "7 control libraries; CISH +2.9, PIM1 +1.7, MYC +1.3, CD274 +1.1) against acute inhibition in HEL "
+        "(GSE229712; JAK1-only itacitinib yields 0 nominal DEGs), time-matched SET-2 4 h ruxolitinib vs. 4 h DMSO "
+        "(GSE69827; 78 FDR DEGs; DUSP6 −3.3, CISH −2.5, PIM1 −2.3, BCL2L1 −1.2), unmatched 48 h* sensitivity "
+        "(48 h drug vs. 4 h DMSO), divergent persistence in SET-2 (BCL2L1 +0.4, CD274 +0.5; PIM1 −1.3, DUSP6 −3.2) "
+        "and HEL (GSE190517; CCND2 +1.1, DUSP6 +0.9 trend, BCL2L1 −0.7), MHH-CALL4 CHZ868 vs. ruxolitinib "
+        "(GSE102534), and 9p24.1 PD-L1/PD-L2 collapse in Karpas-1106P (GSE351196; PDCD1LG2 −1.6, CD274 −1.0). "
+        "(B) Directional DEG concordance of all five archived CellGemma runs (28.5%–31.3% upregulated structural "
+        "ribosomal subunits) after NoRibo ablation: on time-matched SET-2 4 h, ruxolitinib is null (47%, p = 0.675) "
+        "while fedratinib (34%), momelotinib (37%), KO (25%), and PROTAC (23%) are anti-concordant (p ≤ 0.034); on "
+        "SET-2 48 h* and MHH CHZ868, 4 of 5 runs show severe anti-concordance (22%–35%, p ≤ 6.83 × 10⁻⁵; 16%–30%, "
+        "p ≤ 3.11 × 10⁻⁵) while momelotinib trends low (43%, p = 0.072; 41%, p = 0.084)."
     ),
     "figures/fig3_jak2_faers_safety.png": (
-        "Figure 3. 27-Quarter Primary-Source FDA FAERS Disproportionality (2020Q1–2026Q3, N = 9,779,939 Unique "
-        "Surviving Cases; 60,429 DELET Purged; ROLE_COD = DN Excluded), Real-World DDIs with Signed THER Timing, "
-        "and Annual Volume Audit. (A) Log-scale MPN-restricted ROR (95% CI; N = 31,041 MPN background) comparing "
-        "oral JAKAFI (N = 20,623), INREBIC (N = 959), VONJO (N = 2,402), and OJJAARA (N = 1,002), separating "
-        "fedratinib Wernicke/encephalopathy (ROR 8.05; strict Wernicke OR 688.88), ruxolitinib zoster/opportunistic "
-        "infection (ROR 3.84) and NMSC (ROR 3.03), pacritinib diarrhea (ROR 4.88), momelotinib neuropathy (ROR 3.40) "
-        "with anemia sparing (ROR 0.93), and ruxolitinib withdrawal/SIRS (ROR 1.90). (B) Oral MPN JAKAFI DDI odds "
-        "ratios with signed THER start-date deltas (comed_start minus rux_start), showing post-initiation azole/"
-        "fluconazole (+193 to +200 d) thrombocytopenia (OR 2.66), bleeding (OR 3.21), and hospitalization (OR 2.52) "
-        "versus pre-existing null statin (−170 d) and levothyroxine (−261 d) controls. (C) Annual FAERS trajectories "
-        "documenting the 2026Q1–Q3 topical OPZELURA surge (4,272 reports, 10.1× oral MPN JAKAFI), VONJO Weber peak "
-        "(857 in 2023), OJJAARA growth (449 in 2025), and INREBIC contraction."
+        "Figure 3. 27-Quarter Primary-Source FDA FAERS Disproportionality (2020Q1–2026Q3, N = 9,779,939 Surviving "
+        "Cases; 60,429 DELET Purged; ROLE_COD = DN Excluded), Concomitant Co-Exposures with Negative Controls, and "
+        "2026 Route-Coding Artifact Audit. (A) Log-scale purified MPN-restricted ROR (95% CI; N = 30,885 MPN "
+        "background) comparing oral JAKAFI (N = 22,535), INREBIC (N = 959), VONJO (N = 2,402), and OJJAARA "
+        "(N = 1,002), separating fedratinib Wernicke/encephalopathy (ROR 8.04; exact Wernicke PT OR 141.87), "
+        "ruxolitinib zoster/opportunistic infection (ROR 5.45) and purified NMSC excluding melanoma (ROR 3.83), "
+        "pacritinib strict diarrhea (ROR 6.18), momelotinib neuropathy (ROR 3.41), strict named withdrawal PTs "
+        "excluding splenomegaly (ruxolitinib ROR 1.88, 0.34%), and anemia/transfusion. (B) Oral MPN JAKAFI "
+        "co-exposure ORs with signed THER deltas showing fluconazole (+200 d), pure azole (+190 d), broad CYP3A4i "
+        "(+193 d), and anticoagulant (+88 d) associations alongside non-null levothyroxine/statin anemia (OR 1.45–1.62) "
+        "and bleeding (OR 1.41) controls and null statin thrombocytopenia (OR 1.05). (C) Annual FAERS trajectories "
+        "(*22,534 of 22,535 oral MPN JAKAFI cases fall in 2020–2026; 1 pre-2020 fda_dt record) exposing 3,531 oral "
+        "JAKAFI reports miscoded route='TOPICAL' (3,362 in 2026Q1–Q3) versus steady OPZELURA cream (N = 3,833)."
     ),
     "figures/fig4_jak2_structure_protac.png": (
-        "Figure 4. 18-Crystal Atomic-Resolution Human JAK2 Structural Atlas (1.30–2.65 Å) and Offline RDKit "
-        "Dual-Domain JH1/JH2 PROTAC Validation. (A) Top exit-atom 160-point Fibonacci Shrake–Rupley SASA comparing "
-        "Biological Assembly 1 host monomer (filled circles) against full gemmi space-group symmetry-mate plus NCS "
-        "crystal lattices (open squares), exposing major solid-state burial on 7F7W (−76.5 Å²), 6VNE (−43.1 Å²), "
-        "and 8BPV (−37.0 Å²) while preserving open Type II (7TEU, 60.4 Å²) and JH2 V617F (6G3C, 36.2 Å²; 8B9E, "
-        "30.2 Å²) exit channels. (B) RDKit TPSA versus Crippen cLogP chemical space across six clinical/literature "
-        "references and six novel PROTAC hypotheses (JAK2-DEG-1..6; 0 PAINS, 0 unassigned stereo, 14/14 unit tests). "
-        "(C1–C4) Horizontal PCA-aligned, uniform-scale single-pass MolDraw2DCairo 2D structures (dark CPK heteroatoms "
-        "over Warhead blue, Linker amber, and E3 emerald halos) with verified InChIKeys for JAK2-DEG-2 (6VNE "
-        "JAK1-sparing CRBN; BasN = 0), JAK2-DEG-3 (7TEU Type II CRBN), JAK2-DEG-5 (6G3C JH2 V617F CRBN; BasN = 0, "
-        "MW 749 Da), and JAK2-DEG-6 (8B9E JH2 V617F αC-disruptor VHL)."
+        "Figure 4. 18-Crystal Atomic-Resolution Human JAK2 Structural Atlas (1.30–2.65 Å, Biological Assembly 1) "
+        "and Offline RDKit Benchmarking of Untested Dual-Domain PROTAC Blueprints. (A) Top exit-atom 160-point "
+        "Fibonacci Shrake–Rupley SASA comparing deposited Biological Assembly 1 host monomers (filled circles) "
+        "against dynamic-box gemmi space-group symmetry-mate plus NCS crystal lattices (open squares), exposing "
+        "packing burial on 7F7W (−76.5 Å²), 8BPV (−37.0 Å²), 8BXH (−20.6 Å²), 7TEU (−15.1 Å²), 6WTQ (−13.6 Å²), "
+        "and 6VNE Assembly 1 (−9.8 Å²) while confirming open Type II (7TEU, 60.4 Å²) and pan-JH2 (6G3C, 36.2 Å²; "
+        "8B9E, 30.2 Å²) exit channels. (B) RDKit TPSA versus Crippen cLogP chemical space across six references "
+        "and six untested computational PROTAC blueprints (JAK2-DEG-1..6; 0 PAINS, 0 unassigned stereo, 16/16 "
+        "unit tests including exact crystallized warhead connectivity). (C1–C4) Horizontal PCA-aligned, uniform-"
+        "scale single-pass MolDraw2DCairo 2D structures (high-contrast black heteroatoms over Warhead blue, Linker "
+        "amber, and E3 emerald halos) with verified InChIKeys for JAK2-DEG-2 (6VNE Assembly 1 CRBN; BasN = 0), "
+        "JAK2-DEG-3 (7TEU exact 42-atom I6C Type II CRBN), JAK2-DEG-5 (pan-JH2 6G3C tool CRBN; BasN = 0, MW "
+        "749 Da), and JAK2-DEG-6 (pan-JH2 8B9E tool VHL)."
     ),
 }
 
@@ -179,66 +186,66 @@ def postprocess_html(html: str) -> str:
 CSS = """
 @page {
   size: letter;
-  margin: 0.40in 0.45in 0.42in 0.45in;
+  margin: 0.36in 0.44in 0.40in 0.44in;
   @bottom-center {
     content: counter(page);
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-    font-size: 8pt;
+    font-size: 7.8pt;
     color: #64748b;
   }
 }
 * { box-sizing: border-box; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
-  font-size: 7.65pt;
-  line-height: 1.24;
+  font-size: 7.45pt;
+  line-height: 1.20;
   color: #111827;
   margin: 0;
   padding: 0;
 }
 h1 {
-  font-size: 12.0pt;
-  line-height: 1.22;
+  font-size: 11.8pt;
+  line-height: 1.20;
   color: #0f172a;
-  margin: 0 0 5.0pt 0;
-  padding-bottom: 4.0pt;
+  margin: 0 0 4.5pt 0;
+  padding-bottom: 3.5pt;
   border-bottom: 1.5pt solid #1d4ed8;
 }
 h2 {
-  font-size: 9.8pt;
+  font-size: 9.5pt;
   color: #0f172a;
-  margin: 7.2pt 0 3.0pt 0;
-  padding-bottom: 1.6pt;
+  margin: 6.2pt 0 2.6pt 0;
+  padding-bottom: 1.4pt;
   border-bottom: 0.75pt solid #cbd5e1;
   break-after: avoid;
   page-break-after: avoid;
 }
 h3 {
-  font-size: 8.8pt;
+  font-size: 8.5pt;
   color: #1e3a8a;
-  margin: 5.6pt 0 2.2pt 0;
+  margin: 4.8pt 0 1.8pt 0;
   break-after: avoid;
   page-break-after: avoid;
 }
-p { margin: 0 0 3.7pt 0; text-align: justify; hyphens: auto; }
-p.meta-block { text-align: left; hyphens: none; line-height: 1.34; font-size: 8.0pt; }
+p { margin: 0 0 3.0pt 0; text-align: justify; hyphens: auto; }
+p.meta-block { text-align: left; hyphens: none; line-height: 1.30; font-size: 7.8pt; }
 p.left-p { text-align: left; hyphens: none; }
-p.table-title { margin: 5.6pt 0 2.0pt 0; break-after: avoid; page-break-after: avoid; text-align: left; hyphens: none; }
-p.table-footnote { font-size: 6.75pt; line-height: 1.22; color: #334155; text-align: left; hyphens: none; margin: -3.0pt 0 5.4pt 0; }
-hr { border: none; border-top: 0.75pt solid #e2e8f0; margin: 4.8pt 0; }
-ul, ol { margin: 2pt 0 4.0pt 0; padding-left: 14pt; }
-li { margin-bottom: 1.6pt; text-align: justify; hyphens: auto; }
-ul.data-list li { text-align: left; hyphens: none; font-size: 7.1pt; margin-bottom: 1.2pt; }
+p.table-title { margin: 4.8pt 0 1.8pt 0; break-after: avoid; page-break-after: avoid; text-align: left; hyphens: none; }
+p.table-footnote { font-size: 6.60pt; line-height: 1.18; color: #334155; text-align: left; hyphens: none; margin: -2.4pt 0 4.2pt 0; break-before: avoid; page-break-before: avoid; }
+hr { border: none; border-top: 0.75pt solid #e2e8f0; margin: 4.0pt 0; }
+ul, ol { margin: 1.8pt 0 3.4pt 0; padding-left: 14pt; }
+li { margin-bottom: 1.4pt; text-align: justify; hyphens: auto; }
+ul.data-list li { text-align: left; hyphens: none; font-size: 7.0pt; margin-bottom: 1.0pt; }
 ol.refs-list {
   column-count: 2;
   column-gap: 12pt;
   font-size: 5.65pt;
-  line-height: 1.12;
-  margin-top: 1.8pt;
+  line-height: 1.10;
+  margin-top: 1.4pt;
   padding-left: 13pt;
 }
 ol.refs-list li {
-  margin-bottom: 0.55pt;
+  margin-bottom: 0.35pt;
   text-align: left;
   hyphens: none;
   break-inside: avoid;
@@ -274,7 +281,7 @@ table.tbl th {
   color: #0f172a;
   font-weight: 700;
   text-align: left;
-  padding: 2.3pt 2.2pt;
+  padding: 2.0pt 2.2pt;
   border-top: 1.1pt solid #334155;
   border-bottom: 0.8pt solid #475569;
   vertical-align: bottom;
@@ -282,7 +289,7 @@ table.tbl th {
   hyphens: none;
 }
 table.tbl td {
-  padding: 2.0pt 2.2pt;
+  padding: 1.75pt 2.2pt;
   border-bottom: 0.5pt solid #cbd5e1;
   vertical-align: top;
   overflow-wrap: break-word;
@@ -303,72 +310,73 @@ table.tbl-1 th:nth-child(7), table.tbl-1 td:nth-child(7) { width: 13.0%; text-al
 table.tbl-1 th:nth-child(8), table.tbl-1 td:nth-child(8) { width: 10.0%; text-align: center; }
 
 /* Table 2: GEO 9 cols */
-table.tbl-2 { font-size: 5.85pt; }
-table.tbl-2 th:nth-child(1) { width: 17.5%; }
-table.tbl-2 th:nth-child(2) { width: 28.5%; }
-table.tbl-2 th:nth-child(3), table.tbl-2 td:nth-child(3) { width: 8.5%; text-align: center; }
-table.tbl-2 th:nth-child(4), table.tbl-2 td:nth-child(4) { width: 8.5%; text-align: center; }
-table.tbl-2 th:nth-child(5), table.tbl-2 td:nth-child(5) { width: 7.4%; text-align: center; }
-table.tbl-2 th:nth-child(6), table.tbl-2 td:nth-child(6) { width: 7.4%; text-align: center; }
-table.tbl-2 th:nth-child(7), table.tbl-2 td:nth-child(7) { width: 7.4%; text-align: center; }
-table.tbl-2 th:nth-child(8), table.tbl-2 td:nth-child(8) { width: 7.4%; text-align: center; }
-table.tbl-2 th:nth-child(9), table.tbl-2 td:nth-child(9) { width: 7.4%; text-align: center; }
+table.tbl-2 { font-size: 5.85pt; line-height: 1.26; }
+table.tbl-2 th, table.tbl-2 td { padding: 2.35pt 2.2pt; }
+table.tbl-2 th:nth-child(1) { width: 16.5%; }
+table.tbl-2 th:nth-child(2) { width: 24.5%; }
+table.tbl-2 th:nth-child(3), table.tbl-2 td:nth-child(3) { width: 7.5%; text-align: center; }
+table.tbl-2 th:nth-child(4), table.tbl-2 td:nth-child(4) { width: 16.5%; text-align: center; }
+table.tbl-2 th:nth-child(5), table.tbl-2 td:nth-child(5) { width: 7.0%; text-align: center; }
+table.tbl-2 th:nth-child(6), table.tbl-2 td:nth-child(6) { width: 7.0%; text-align: center; }
+table.tbl-2 th:nth-child(7), table.tbl-2 td:nth-child(7) { width: 7.0%; text-align: center; }
+table.tbl-2 th:nth-child(8), table.tbl-2 td:nth-child(8) { width: 7.0%; text-align: center; }
+table.tbl-2 th:nth-child(9), table.tbl-2 td:nth-child(9) { width: 7.0%; text-align: center; }
 
 /* Table 3: FAERS Demographics 8 cols */
-table.tbl-3 { font-size: 5.85pt; }
-table.tbl-3 th:nth-child(1) { width: 18.0%; }
-table.tbl-3 th:nth-child(2) { width: 19.5%; }
-table.tbl-3 th:nth-child(3), table.tbl-3 td:nth-child(3) { width: 7.5%; text-align: center; }
+table.tbl-3 { font-size: 5.80pt; }
+table.tbl-3 th:nth-child(1) { width: 18.5%; }
+table.tbl-3 th:nth-child(2) { width: 16.5%; }
+table.tbl-3 th:nth-child(3), table.tbl-3 td:nth-child(3) { width: 7.0%; text-align: center; }
 table.tbl-3 th:nth-child(4), table.tbl-3 td:nth-child(4) { width: 9.0%; text-align: center; }
-table.tbl-3 th:nth-child(5), table.tbl-3 td:nth-child(5) { width: 6.5%; text-align: center; }
+table.tbl-3 th:nth-child(5), table.tbl-3 td:nth-child(5) { width: 6.0%; text-align: center; }
 table.tbl-3 th:nth-child(6), table.tbl-3 td:nth-child(6) { width: 6.5%; text-align: center; }
 table.tbl-3 th:nth-child(7), table.tbl-3 td:nth-child(7) { width: 6.5%; text-align: center; }
-table.tbl-3 th:nth-child(8) { width: 26.5%; }
+table.tbl-3 th:nth-child(8) { width: 30.0%; }
 
 /* Table 4: FAERS H2H & DDI 7 cols */
-table.tbl-4 { font-size: 5.80pt; }
-table.tbl-4 th:nth-child(1) { width: 22.0%; }
-table.tbl-4 th:nth-child(2) { width: 13.0%; }
+table.tbl-4 { font-size: 5.75pt; }
+table.tbl-4 th:nth-child(1) { width: 21.5%; }
+table.tbl-4 th:nth-child(2) { width: 12.5%; }
 table.tbl-4 th:nth-child(3), table.tbl-4 td:nth-child(3) { width: 12.5%; text-align: center; }
-table.tbl-4 th:nth-child(4), table.tbl-4 td:nth-child(4) { width: 13.5%; text-align: center; }
+table.tbl-4 th:nth-child(4), table.tbl-4 td:nth-child(4) { width: 13.0%; text-align: center; }
 table.tbl-4 th:nth-child(5), table.tbl-4 td:nth-child(5) { width: 15.0%; text-align: center; }
-table.tbl-4 th:nth-child(6), table.tbl-4 td:nth-child(6) { width: 10.5%; text-align: center; }
-table.tbl-4 th:nth-child(7), table.tbl-4 td:nth-child(7) { width: 13.5%; text-align: center; }
+table.tbl-4 th:nth-child(6), table.tbl-4 td:nth-child(6) { width: 10.0%; text-align: center; }
+table.tbl-4 th:nth-child(7), table.tbl-4 td:nth-child(7) { width: 15.5%; text-align: center; }
 
 /* Table 5: PDB 10 cols (5.55pt floor) */
-table.tbl-5 { font-size: 5.65pt; }
-table.tbl-5 th, table.tbl-5 td { padding: 1.7pt 1.6pt; }
-table.tbl-5 th:nth-child(1) { width: 5.5%; }
-table.tbl-5 th:nth-child(2) { width: 10.5%; }
-table.tbl-5 th:nth-child(3) { width: 15.0%; }
-table.tbl-5 th:nth-child(4), table.tbl-5 td:nth-child(4) { width: 5.5%; text-align: center; }
-table.tbl-5 th:nth-child(5) { width: 9.0%; }
+table.tbl-5 { font-size: 5.60pt; }
+table.tbl-5 th, table.tbl-5 td { padding: 1.7pt 1.5pt; }
+table.tbl-5 th:nth-child(1) { width: 5.2%; }
+table.tbl-5 th:nth-child(2) { width: 10.0%; }
+table.tbl-5 th:nth-child(3) { width: 14.3%; }
+table.tbl-5 th:nth-child(4), table.tbl-5 td:nth-child(4) { width: 5.2%; text-align: center; }
+table.tbl-5 th:nth-child(5) { width: 11.3%; }
 table.tbl-5 th:nth-child(6) { width: 13.5%; }
-table.tbl-5 th:nth-child(7), table.tbl-5 td:nth-child(7) { width: 6.5%; text-align: center; }
-table.tbl-5 th:nth-child(8), table.tbl-5 td:nth-child(8) { width: 15.0%; text-align: center; }
-table.tbl-5 th:nth-child(9), table.tbl-5 td:nth-child(9) { width: 10.0%; text-align: center; }
+table.tbl-5 th:nth-child(7), table.tbl-5 td:nth-child(7) { width: 7.0%; text-align: center; }
+table.tbl-5 th:nth-child(8), table.tbl-5 td:nth-child(8) { width: 14.5%; text-align: center; }
+table.tbl-5 th:nth-child(9), table.tbl-5 td:nth-child(9) { width: 9.5%; text-align: center; }
 table.tbl-5 th:nth-child(10), table.tbl-5 td:nth-child(10) { width: 9.5%; text-align: center; }
 
 /* Table 6: RDKit 13 cols (5.55pt floor) */
 table.tbl-6 { font-size: 5.60pt; }
-table.tbl-6 th, table.tbl-6 td { padding: 1.7pt 1.4pt; }
-table.tbl-6 th:nth-child(1) { width: 12.0%; }
-table.tbl-6 th:nth-child(2) { width: 19.0%; }
-table.tbl-6 th:nth-child(3), table.tbl-6 td:nth-child(3) { width: 6.5%; text-align: center; }
+table.tbl-6 th, table.tbl-6 td { padding: 1.7pt 1.3pt; }
+table.tbl-6 th:nth-child(1) { width: 11.5%; }
+table.tbl-6 th:nth-child(2) { width: 18.0%; }
+table.tbl-6 th:nth-child(3), table.tbl-6 td:nth-child(3) { width: 5.5%; text-align: center; }
 table.tbl-6 th:nth-child(4), table.tbl-6 td:nth-child(4) { width: 7.5%; text-align: center; }
-table.tbl-6 th:nth-child(5), table.tbl-6 td:nth-child(5) { width: 6.0%; text-align: center; }
-table.tbl-6 th:nth-child(6), table.tbl-6 td:nth-child(6) { width: 7.0%; text-align: center; }
-table.tbl-6 th:nth-child(7), table.tbl-6 td:nth-child(7) { width: 5.0%; text-align: center; }
-table.tbl-6 th:nth-child(8), table.tbl-6 td:nth-child(8) { width: 5.5%; text-align: center; }
-table.tbl-6 th:nth-child(9), table.tbl-6 td:nth-child(9) { width: 5.5%; text-align: center; }
-table.tbl-6 th:nth-child(10), table.tbl-6 td:nth-child(10) { width: 7.5%; text-align: center; }
-table.tbl-6 th:nth-child(11), table.tbl-6 td:nth-child(11) { width: 6.5%; text-align: center; }
-table.tbl-6 th:nth-child(12), table.tbl-6 td:nth-child(12) { width: 6.0%; text-align: center; }
+table.tbl-6 th:nth-child(5), table.tbl-6 td:nth-child(5) { width: 5.5%; text-align: center; }
+table.tbl-6 th:nth-child(6), table.tbl-6 td:nth-child(6) { width: 6.5%; text-align: center; }
+table.tbl-6 th:nth-child(7), table.tbl-6 td:nth-child(7) { width: 7.5%; text-align: center; }
+table.tbl-6 th:nth-child(8), table.tbl-6 td:nth-child(8) { width: 5.0%; text-align: center; }
+table.tbl-6 th:nth-child(9), table.tbl-6 td:nth-child(9) { width: 6.0%; text-align: center; }
+table.tbl-6 th:nth-child(10), table.tbl-6 td:nth-child(10) { width: 6.0%; text-align: center; }
+table.tbl-6 th:nth-child(11), table.tbl-6 td:nth-child(11) { width: 5.0%; text-align: center; }
+table.tbl-6 th:nth-child(12), table.tbl-6 td:nth-child(12) { width: 10.0%; text-align: center; }
 table.tbl-6 th:nth-child(13), table.tbl-6 td:nth-child(13) { width: 6.0%; text-align: center; }
 
 figure.pub-fig {
-  margin: 3.4pt 0 4.5pt 0;
-  padding: 2.8pt 3.8pt;
+  margin: 2.8pt 0 3.8pt 0;
+  padding: 2.4pt 3.4pt;
   border: 0.6pt solid #e2e8f0;
   border-radius: 3pt;
   background: #ffffff;
@@ -376,8 +384,8 @@ figure.pub-fig {
   break-inside: avoid;
   page-break-inside: avoid;
 }
-figure.pub-fig img { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto 3.0pt auto; }
-figure.pub-fig figcaption { font-size: 6.65pt; line-height: 1.24; color: #334155; text-align: left; hyphens: none; }
+figure.pub-fig img { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto 2.5pt auto; }
+figure.pub-fig figcaption { font-size: 6.50pt; line-height: 1.21; color: #334155; text-align: left; hyphens: none; }
 """
 
 

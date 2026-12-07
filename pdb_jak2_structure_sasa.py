@@ -6,16 +6,19 @@ Linker Handles, Type II DFG-Out), JH2 Pseudokinase (WT vs V617F Allosteric Switc
 
 Computes directly from live RCSB mmCIF coordinates:
   1. Direct atomic-coordinate conformational & allosteric geometry:
-     - JH1 Kinase: DFG-in vs DFG-out (F995/D994), K882-E898 salt bridge, M929
-       gatekeeper, L932 hinge H-bonds, Y1007/Y1008 activation-loop phosphorylation.
+     - JH1 Kinase: Canonical Modi-Dunbrack (PNAS 2019, PMID: 30867294) D1
+       (Glu+4 Leu902 CA - Phe995 CZ) and D2 (beta3 Lys882 CA - Phe995 CZ)
+       DFG-in vs DFG-out classification, K882-E898 salt bridge, M929 gatekeeper,
+       and Y1007/Y1008 activation-loop coordinate status.
      - JH2 Pseudokinase: V617/F617-to-F595/F594 alphaC-helix pi-stacking switch,
        K581-E598 salt bridge, D699-P700-G701 DPG motif, and minimum heavy-atom
        distance from bound JH2 ligands to residue 617 / F595.
   2. Exact 160-point Fibonacci Shrake-Rupley SASA (1.40 A probe, Bondi vdW radii)
-     on Biological Assembly 1 (host monomer + ligand) AND true crystallographic
-     NCS + space-group symmetry-mate lattices built via gemmi across all space-group
-     operations and 26 neighboring unit-cell shifts ([-1,0,+1]^3) to quantify
-     solid-state crystal-packing delta-SASA on ligand exit vectors.
+     on deposited Biological Assembly 1 (loaded explicitly from mmCIF assembly
+     instructions) AND true crystallographic NCS + space-group symmetry-mate
+     lattices built via gemmi using dynamic fractional bounding-box integer
+     translations across all space-group operations to quantify solid-state
+     crystal-packing delta-SASA on ligand exit vectors.
   3. Ligand covalent-graph & canonical SMILES verification against RCSB CCD JSON.
   4. Surface lysine ubiquitination-accessibility atlas strictly filtering out any
      zero-occupancy (occupancy == 0.0) NZ atoms (SC SASA >= 40 A^2 within 30 A of
@@ -176,13 +179,36 @@ def elem_radius(atom: gemmi.Atom) -> float:
 
 def extract_primary_chain_and_ligand(
     st: gemmi.Structure, lig_ccd: str | None
-) -> tuple[gemmi.Chain, gemmi.Residue | None, list[dict[str, Any]], int]:
-    """Select primary JAK2 polymer chain (longest polymer chain) & bound ligand;
-    strictly record atom occupancy and exclude occupancy <= 0.0 from resolved heavy atoms.
+) -> tuple[gemmi.Chain, gemmi.Residue | None, list[dict[str, Any]], int, str]:
+    """Select deposited Biological Assembly 1 JAK2 polymer chain & bound ligand directly
+    from mmCIF assembly instructions (st.assemblies[0]); strictly exclude occupancy <= 0.0
+    from resolved heavy atoms.
     """
     model = st[0]
-    best_chain = max(model, key=lambda ch: len(ch.get_polymer()))
     n_ncs_chains = sum(1 for ch in model if len(ch.get_polymer()) >= 50)
+
+    asm1_subchains: set[str] = set()
+    asm_id = "1"
+    if st.assemblies:
+        asm1 = next((a for a in st.assemblies if str(a.name) == "1"), st.assemblies[0])
+        asm_id = str(asm1.name)
+        for gen in asm1.generators:
+            asm1_subchains.update(gen.subchains)
+
+    # Identify all polymer chains present in Biological Assembly 1
+    asm1_poly_chains: list[gemmi.Chain] = []
+    for ch in model:
+        pol = ch.get_polymer()
+        if len(pol) == 0:
+            continue
+        sc_id = pol.subchain_id()
+        if (not asm1_subchains) or (sc_id in asm1_subchains):
+            asm1_poly_chains.append(ch)
+    if not asm1_poly_chains:
+        asm1_poly_chains = [ch for ch in model if len(ch.get_polymer()) > 0]
+
+    best_chain = max(asm1_poly_chains, key=lambda ch: len(ch.get_polymer()))
+    asm1_chain_label = "+".join(sorted({ch.name for ch in asm1_poly_chains}))
 
     lig_res = None
     if lig_ccd:
@@ -198,6 +224,8 @@ def extract_primary_chain_and_ligand(
         for ch in model:
             for r in ch:
                 if r.name.strip().upper() == lig_ccd:
+                    if asm1_subchains and r.subchain and (r.subchain not in asm1_subchains):
+                        continue
                     lpts = np.array(
                         [[a.pos.x, a.pos.y, a.pos.z] for a in r if not a.is_hydrogen() and a.occ > 0.0]
                     )
@@ -248,7 +276,7 @@ def extract_primary_chain_and_ligand(
                     "radius": elem_radius(atom),
                 }
             )
-    return best_chain, lig_res, atoms_info, n_ncs_chains
+    return best_chain, lig_res, atoms_info, n_ncs_chains, f"Asm{asm_id}({asm1_chain_label})"
 
 
 def build_crystal_lattice_environment(
@@ -258,7 +286,8 @@ def build_crystal_lattice_environment(
     cutoff: float = 8.5,
 ) -> tuple[np.ndarray, np.ndarray, int]:
     """True crystallographic NCS + space-group symmetry-mate environment via gemmi
-    across all space-group operations and all 26 neighboring unit-cell shifts ([-1,0,+1]^3).
+    using dynamic fractional bounding-box integer unit-cell translations across all
+    space-group operations.
     """
     model = st[0]
     cell = st.cell
@@ -286,6 +315,14 @@ def build_crystal_lattice_environment(
 
     bb_min = monomer_coords.min(axis=0) - cutoff
     bb_max = monomer_coords.max(axis=0) + cutoff
+    # Transform all 8 expanded Cartesian bounding-box corners to fractional space for exact shift bounds
+    corners = np.array(
+        [[x, y, z] for x in (bb_min[0], bb_max[0]) for y in (bb_min[1], bb_max[1]) for z in (bb_min[2], bb_max[2])],
+        dtype=np.float64,
+    )
+    corners_frac = corners @ frac_mat.T
+    target_frac_min = corners_frac.min(axis=0)
+    target_frac_max = corners_frac.max(axis=0)
 
     ops = list(sg.operations())
     extra_coords_list = []
@@ -297,9 +334,13 @@ def build_crystal_lattice_environment(
         tran = np.array(op.tran, dtype=np.float64) / float(op.DEN)
         is_identity = np.allclose(rot, np.eye(3)) and np.allclose(tran, 0.0)
         base_frac = asu_frac @ rot.T + tran[None, :]
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for dz in (-1, 0, 1):
+        bf_min = base_frac.min(axis=0)
+        bf_max = base_frac.max(axis=0)
+        lo_s = np.floor(target_frac_min - bf_max).astype(int)
+        hi_s = np.ceil(target_frac_max - bf_min).astype(int)
+        for dx in range(int(lo_s[0]), int(hi_s[0]) + 1):
+            for dy in range(int(lo_s[1]), int(hi_s[1]) + 1):
+                for dz in range(int(lo_s[2]), int(hi_s[2]) + 1):
                     shifted_frac = base_frac + np.array([dx, dy, dz], dtype=np.float64)[None, :]
                     cart = shifted_frac @ orth_mat.T
                     in_bb = np.all((cart >= bb_min) & (cart <= bb_max), axis=1)
@@ -400,7 +441,7 @@ def main() -> None:
             ccd_data = fetch_ccd_info(lig_ccd)
             ccd_smiles = get_ccd_smiles(ccd_data)
 
-        chain, lig_res, atoms_info, n_ncs = extract_primary_chain_and_ligand(st, lig_ccd)
+        chain, lig_res, atoms_info, n_ncs, bio_asm_label = extract_primary_chain_and_ligand(st, lig_ccd)
 
         # Keep only occupancy > 0.0 atoms in SASA geometry!
         resolved_atoms = [a for a in atoms_info if a["occ"] > 0.0]
@@ -423,6 +464,7 @@ def main() -> None:
         key_dist1_a = np.nan
         key_dist2_name = ""
         key_dist2_a = np.nan
+        md_d2_a = np.nan
         aloop_or_617_state = ""
 
         lig_indices = [i for i, a in enumerate(resolved_atoms) if a["is_lig"]]
@@ -432,21 +474,25 @@ def main() -> None:
             # K882 NZ - E898 OE1/OE2 salt bridge
             sb = min_res_dist(chain, 882, 898, sc_only=True)
             salt_bridge_a = round(sb, 2) if sb is not None else np.nan
-            # DFG-in vs DFG-out: distance from F995 CZ/CG to M929/K882 vs D994-F995 orientation
-            # Canonical criterion: K882 CA - F995 CZ (DFG-in ~9-12 A vs DFG-out ~6-8 A) AND E898 CA - F995 CZ
+            # Canonical Modi-Dunbrack (PNAS 2019, PMID: 30867294) D1/D2 DFG classification:
+            # D1 = Glu+4 (Leu902) CA to DFG-Phe (Phe995) CZ; D2 = beta3-Lys (Lys882) CA to Phe995 CZ
             k882_ca = get_atom_coord(chain, 882, "CA")
-            e898_ca = get_atom_coord(chain, 898, "CA")
+            l902_ca = get_atom_coord(chain, 902, "CA")
             f995_cz = get_atom_coord(chain, 995, "CZ")
-            d994_cg = get_atom_coord(chain, 994, "CG")
-            d_e898_f995 = float(np.linalg.norm(e898_ca - f995_cz)) if (e898_ca is not None and f995_cz is not None) else np.nan
-            d_k882_f995 = float(np.linalg.norm(k882_ca - f995_cz)) if (k882_ca is not None and f995_cz is not None) else np.nan
-            if pd.notna(d_e898_f995):
-                # In DFG-out (3UGC, 7TEU), F995 flips out of the alphaC hydrophobic pocket away from E898 (> 11.5 A) and toward ATP site!
-                conf_state = "DFG-out" if d_e898_f995 > 11.0 else "DFG-in"
+            d1_l902_f995 = float(np.linalg.norm(l902_ca - f995_cz)) if (l902_ca is not None and f995_cz is not None) else np.nan
+            d2_k882_f995 = float(np.linalg.norm(k882_ca - f995_cz)) if (k882_ca is not None and f995_cz is not None) else np.nan
+            if pd.notna(d1_l902_f995) and pd.notna(d2_k882_f995):
+                if d1_l902_f995 <= 11.0 and d2_k882_f995 >= 11.0:
+                    conf_state = "DFG-in"
+                elif d1_l902_f995 > 11.0 and d2_k882_f995 <= 14.0:
+                    conf_state = "DFG-out"
+                else:
+                    conf_state = "DFG-inter"
             else:
                 conf_state = "DFG_disordered"
-            key_dist1_name = "E898_CA-F995_CZ"
-            key_dist1_a = round(d_e898_f995, 2) if pd.notna(d_e898_f995) else np.nan
+            key_dist1_name = "ModiDunbrack_D1_L902_CA-F995_CZ"
+            key_dist1_a = round(d1_l902_f995, 2) if pd.notna(d1_l902_f995) else np.nan
+            md_d2_a = round(d2_k882_f995, 2) if pd.notna(d2_k882_f995) else np.nan
             d_m929 = min_lig_to_res_dist(lig_coords, chain, 929)
             key_dist2_name = "Lig-M929_Gatekeeper"
             key_dist2_a = round(d_m929, 2) if d_m929 is not None else np.nan
@@ -598,6 +644,7 @@ def main() -> None:
                 "PMID": entry["pmid"],
                 "Resolution_A": round(res_a, 2) if pd.notna(res_a) else np.nan,
                 "Space_Group": sg,
+                "BioAssembly_1": bio_asm_label,
                 "Primary_Chain": chain.name,
                 "NCS_Chains_In_ASU": n_ncs,
                 "Sym_Contact_Mates": n_mates,
@@ -609,6 +656,7 @@ def main() -> None:
                 "SaltBridge_K_E_A": salt_bridge_a,
                 "Key_Geom1_Label": key_dist1_name,
                 "Key_Geom1_A": key_dist1_a,
+                "ModiDunbrack_D2_A": md_d2_a,
                 "Key_Geom2_Label": key_dist2_name,
                 "Key_Geom2_A": key_dist2_a,
                 "Top_Exit_Atom": top_exit_atom,
@@ -642,8 +690,8 @@ def main() -> None:
         ].to_string(index=False)
     )
     print(f"\nZero-occupancy LYS NZ atoms excluded across 18 crystals: {int(sum_df['ZeroOcc_Lys_NZ_Excluded'].sum())}")
-    print("\n--- Top Exposed Surface Lysines on Key PROTAC-Anchor Structures (9T1U, 6VNE, 3UGC, 8B9E, 7F7W) ---")
-    for pid in ["9T1U", "6VNE", "3UGC", "8B9E", "7F7W"]:
+    print("\n--- Top Exposed Surface Lysines on Key PROTAC-Anchor Structures (9T1U, 6VNE, 3UGC, 7TEU, 6G3C, 8B9E, 7F7W) ---")
+    for pid in ["9T1U", "6VNE", "3UGC", "7TEU", "6G3C", "8B9E", "7F7W"]:
         sub = lys_df[(lys_df["PDB"] == pid) & (lys_df["Ubiquitination_Accessible_ge40"] == True)].sort_values("SC_Monomer_SASA_A2", ascending=False)
         print(f"  {pid} ({len(sub)} exposed): " + ", ".join(f"{r.Lys_Label}({r.SC_Monomer_SASA_A2:.0f}A^2@{r.Dist_NZ_to_Exit_A:.1f}A)" for r in sub.head(6).itertuples()))
 

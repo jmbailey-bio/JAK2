@@ -12,17 +12,18 @@ Validates:
       * REF-CHZ868       (PubChem CID 91885989, Type II DFG-out, PMID: 26175413)
       * REF-SJ988497     (PubChem CID 155599193, St. Jude 6WTQ-CRBN PROTAC benchmark,
                           PMID: 34110416, assigned active (S)-glutarimide)
-  - 6 Crystal-Anchored JAK2 PROTAC Hypotheses (JAK2-DEG-1 through JAK2-DEG-6):
+  - 6 Untested Computational Crystal-Anchored JAK2 PROTAC Blueprints (JAK2-DEG-1..6):
       * JAK2-DEG-1: JH1 Type I Ruxolitinib-2-anilino-benzamide (9T1U/6WTQ exit) -> C4-(S)-Lenalidomide
-      * JAK2-DEG-2: JH1 Type I Fedratinib (6VNE CAR 34.72 A^2, JAK1-sparing) -> PEG2 -> C4-(S)-Lenalidomide
-      * JAK2-DEG-3: JH1 Type II DFG-Out YLIU-04-105-1 (7TEU C01 60.38 A^2) -> PEG1 -> C4-(S)-Lenalidomide
-      * JAK2-DEG-4: JH1 Type II DFG-Out YLIU-04-105-1 (7TEU C01 60.38 A^2) -> PEG2 -> Unmethylated (2S,4R)-VH032
-      * JAK2-DEG-5: JH2 V617F Pseudokinase Compound 2 (6G3C O24 36.16 A^2) -> PEG2 -> C4-(S)-Lenalidomide
-      * JAK2-DEG-6: JH2 V617F alphaC-Disruptor Z902-A3 (8B9E C21 30.19 A^2) -> PEG2 -> Unmethylated (2S,4R)-VH032
-  - 14 Automated RDKit Unit Tests (including 7 Negative Controls strictly rejecting
+      * JAK2-DEG-2: JH1 Type I Fedratinib (6VNE BioAsm1 CAT=27.17 A^2; phenoxy-O attachment, JAK1-sparing) -> PEG2 -> C4-(S)-Lenalidomide
+      * JAK2-DEG-3: JH1 Type II DFG-Out YLIU-04-105-1 (7TEU C01=60.38 A^2; piperazine-N attachment, exact I6C 3-heteroaryl-4-methylbenzamide core) -> PEG1 -> C4-(S)-Lenalidomide
+      * JAK2-DEG-4: JH1 Type II DFG-Out YLIU-04-105-1 (7TEU C01=60.38 A^2; piperazine-N attachment, exact I6C core) -> PEG2 -> Unmethylated (2S,4R)-VH032
+      * JAK2-DEG-5: JH2 Pan-WT/V617F Tool Compound 2 (6G3C O24=36.16 A^2; BI-D1870/RSK analog) -> PEG2 -> C4-(S)-Lenalidomide
+      * JAK2-DEG-6: JH2 Pan-WT/V617F Tool Z902-A3 (8B9E C21=30.19 A^2; low-affinity micromolar hit) -> PEG2 -> Unmethylated (2S,4R)-VH032
+  - 16 Automated RDKit Unit Tests (including 8 Negative Controls strictly rejecting
     C5-lenalidomide, C7-lenalidomide, (R)-lenalidomide, cis-(2S,4S)-VH032,
     benzylic-methylated (S)-Me-VH032 [PubChem CID 122422951], unassigned chiral
-    centers, and invalid pentavalent carbon).
+    centers, invalid pentavalent carbon, AND rearranged 7TEU I6C positional isomers,
+    plus positive crystallized warhead-core substructure verification across all 6 PROTACs).
 """
 
 from __future__ import annotations
@@ -48,6 +49,17 @@ VH032_UNMETH_SMARTS = Chem.MolFromSmarts("CC(C)(C)[#6;H1]([#7;H1]C=O)C(=O)N1C[#6
 
 # Basic aliphatic amine at pH 7.4 (protonatable non-amide, non-sulfonamide, non-aniline N -> key hERG pharmacophore)
 BASIC_ALIPH_AMINE_SMARTS = Chem.MolFromSmarts("[NX3;H2,H1,H0;!$(NC=O);!$(NS=O);!$(N-a);!$(N=C);!$(N#C)]")
+
+# Exact crystallized CCD warhead heavy-atom cores (retaining 100% of crystallized ring connectivity;
+# removing ONLY the replaced terminal solvent-exposed exit substituent)
+CRYSTAL_WARHEAD_CORES: dict[str, tuple[str, str]] = {
+    "JAK2-DEG-1": ("RXT/U8J (9T1U/6WTQ)", "N#CC[C@H](C1CCCC1)n1cc(-c2nc(Nc3ccc(C=O)cc3)nc3[nH]ccc23)cn1"),
+    "JAK2-DEG-2": ("2TA des-ethylpyrrolidine (6VNE)", "Cc1cnc(Nc2ccc(O)cc2)nc1Nc1cccc(S(=O)(=O)NC(C)(C)C)c1"),
+    "JAK2-DEG-3": ("I6C des-ethyl 42-atom core (7TEU)", "O=C(Nc1cc(CN2CCNCC2)cc(C(F)(F)F)c1)c1ccc(C)c(-c2ccc3nc(NC(=O)C4CC4)cn3n2)c1"),
+    "JAK2-DEG-4": ("I6C des-ethyl 42-atom core (7TEU)", "O=C(Nc1cc(CN2CCNCC2)cc(C(F)(F)F)c1)c1ccc(C)c(-c2ccc3nc(NC(=O)C4CC4)cn3n2)c1"),
+    "JAK2-DEG-5": ("EKT full 29-atom core (6G3C)", "CC(C)CCN1c2nc(Nc3cc(F)c(O)c(F)c3)ncc2N(C)C(=O)C1(C)C"),
+    "JAK2-DEG-6": ("Q7F full 24-atom core (8B9E)", "Cc1ccsc1CN(C)Cc1nc(N)nc(Nc2ccccc2)n1"),
+}
 
 COMPOUNDS: list[dict[str, Any]] = [
     # --- 6 Clinical & Literature Benchmarks ---
@@ -78,7 +90,7 @@ COMPOUNDS: list[dict[str, Any]] = [
         "Domain_Target": "JH1_Kinase",
         "PDB_Anchor": "8BPV (6T3)",
         "E3_Ligase": "None",
-        "Selectivity_Profile": "JAK2/IRAK1/FLT3 JAK1-sparing macrocycle (severe TCP)",
+        "Selectivity_Profile": "JAK2/IRAK1/FLT3/ACVR1 JAK1-sparing macrocycle (severe TCP)",
         "SMILES": "C1CCN(C1)CCOc2ccc3Nc4nccc(n4)c5cccc(COC/C=C/COCc2c3)c5",
     },
     {
@@ -111,65 +123,65 @@ COMPOUNDS: list[dict[str, Any]] = [
         "Selectivity_Profile": "Published JH1 CRBN degrader (assigned (S)-glutarimide)",
         "SMILES": "CCCn1cc(-c2nc(Nc3ccc(C(=O)NCCCCNc4cccc5c4C(=O)N([C@H]4CCC(=O)NC4=O)C5=O)cc3)nc3[nH]ccc23)cn1",
     },
-    # --- 6 Crystal-Anchored JAK2 PROTAC Design Hypotheses ---
+    # --- 6 Untested Computational Crystal-Anchored JAK2 PROTAC Blueprints ---
     {
         "ID": "JAK2-DEG-1",
-        "Name": "Rux-2Anil-PipRigid-C4Len (JH1 Type I CRBN)",
+        "Name": "Rux-2Anil-PipRigid-C4Len (JH1 Type I CRBN Blueprint)",
         "Class": "Novel_PROTAC_JH1_TypeI_CRBN",
         "Domain_Target": "JH1_Kinase",
-        "PDB_Anchor": "9T1U/6WTQ (C04=69.4A^2)",
+        "PDB_Anchor": "9T1U/6WTQ (C04=69.4A^2; benzamide-C)",
         "E3_Ligase": "CRBN",
-        "Selectivity_Profile": "JH1 Type I catalytic degrader (rigid piperazine linker)",
+        "Selectivity_Profile": "Untested JH1 Type I blueprint (rigid piperazine linker; High hERG proxy)",
         "SMILES": "N#CC[C@H](C1CCCC1)n1cc(-c2nc(Nc3ccc(C(=O)N4CCN(CC(=O)Nc5cccc6c5CN([C@H]5CCC(=O)NC5=O)C6=O)CC4)cc3)nc3[nH]ccc23)cn1",
     },
     {
         "ID": "JAK2-DEG-2",
-        "Name": "Fed-PEG2-C4Len (JH1 JAK1-Sparing CRBN)",
+        "Name": "Fed-PEG2-C4Len (JH1 JAK1-Sparing CRBN Blueprint)",
         "Class": "Novel_PROTAC_JH1_JAK1Sparing_CRBN",
         "Domain_Target": "JH1_Kinase",
-        "PDB_Anchor": "6VNE (CAR=34.7A^2)",
+        "PDB_Anchor": "6VNE Asm1 (CAT=27.2A^2; phenoxy-O)",
         "E3_Ligase": "CRBN",
-        "Selectivity_Profile": "JAK1-sparing JH1 degrader (BasN neutralized 1->0)",
+        "Selectivity_Profile": "Untested JAK1-sparing JH1 blueprint (BasN neutralized 1->0, Low hERG proxy)",
         "SMILES": "Cc1cnc(Nc2ccc(OCCOCC(=O)Nc3cccc4c3CN([C@H]3CCC(=O)NC3=O)C4=O)cc2)nc1Nc1cccc(S(=O)(=O)NC(C)(C)C)c1",
     },
     {
         "ID": "JAK2-DEG-3",
-        "Name": "YLIU-TypeII-PEG1-C4Len (JH1 DFG-Out CRBN)",
+        "Name": "YLIU-TypeII-PEG1-C4Len (JH1 DFG-Out CRBN Blueprint)",
         "Class": "Novel_PROTAC_JH1_TypeII_CRBN",
         "Domain_Target": "JH1_Kinase",
-        "PDB_Anchor": "7TEU (C01=60.4A^2)",
+        "PDB_Anchor": "7TEU (C01=60.4A^2; piperazine-N)",
         "E3_Ligase": "CRBN",
-        "Selectivity_Profile": "Type II DFG-out CRBN degrader (overcomes Type I persistence)",
-        "SMILES": "Cc1ccc(-c2ccc3nc(NC(=O)C4CC4)cn3n2)cc1C(=O)Nc1cc(CN2CCN(C(=O)COCC(=O)Nc3cccc4c3CN([C@H]3CCC(=O)NC3=O)C4=O)CC2)cc(C(F)(F)F)c1",
+        "Selectivity_Profile": "Untested Type II DFG-out CRBN blueprint (exact I6C core; High hERG proxy)",
+        "SMILES": "Cc1ccc(C(=O)Nc2cc(CN3CCN(C(=O)COCC(=O)Nc4cccc5c4CN([C@H]4CCC(=O)NC4=O)C5=O)CC3)cc(C(F)(F)F)c2)cc1-c1ccc2nc(NC(=O)C3CC3)cn2n1",
     },
     {
         "ID": "JAK2-DEG-4",
-        "Name": "YLIU-TypeII-PEG2-VH032 (JH1 DFG-Out VHL Pair)",
+        "Name": "YLIU-TypeII-PEG2-VH032 (JH1 DFG-Out VHL Blueprint)",
         "Class": "Novel_PROTAC_JH1_TypeII_VHL",
         "Domain_Target": "JH1_Kinase",
-        "PDB_Anchor": "7TEU (C01=60.4A^2)",
+        "PDB_Anchor": "7TEU (C01=60.4A^2; piperazine-N)",
         "E3_Ligase": "VHL",
-        "Selectivity_Profile": "Type II DFG-out VHL matched pair (bypasses CRBN-loss)",
-        "SMILES": "Cc1ccc(-c2ccc3nc(NC(=O)C4CC4)cn3n2)cc1C(=O)Nc1cc(CN2CCN(C(=O)COCCOCC(=O)N[C@H](C(=O)N3C[C@H](O)C[C@H]3C(=O)NCc3ccc(-c4scnc4C)cc3)C(C)(C)C)CC2)cc(C(F)(F)F)c1",
+        "Selectivity_Profile": "Untested Type II DFG-out VHL pair (exact I6C core; MW>1000, High hERG proxy)",
+        "SMILES": "Cc1ccc(C(=O)Nc2cc(CN3CCN(C(=O)COCCOCC(=O)N[C@H](C(=O)N4C[C@H](O)C[C@H]4C(=O)NCc4ccc(-c5scnc5C)cc4)C(C)(C)C)CC3)cc(C(F)(F)F)c2)cc1-c1ccc2nc(NC(=O)C3CC3)cn2n1",
     },
     {
         "ID": "JAK2-DEG-5",
-        "Name": "JH2-6G3C-PEG2-C4Len (JH2 V617F Pseudokinase CRBN)",
-        "Class": "Novel_PROTAC_JH2_V617F_CRBN",
+        "Name": "JH2-6G3C-PEG2-C4Len (Pan-JH2 Tool CRBN Blueprint)",
+        "Class": "Novel_PROTAC_JH2_PanWT_V617F_CRBN",
         "Domain_Target": "JH2_Pseudokinase",
-        "PDB_Anchor": "6G3C (O24=36.2A^2)",
+        "PDB_Anchor": "6G3C (O24=36.2A^2; phenol-O)",
         "E3_Ligase": "CRBN",
-        "Selectivity_Profile": "Non-catalytic JH2 ATP-site V617F-pocket CRBN degrader",
+        "Selectivity_Profile": "Untested pan-JH2 (WT+V617F BI-D1870/RSK analog) CRBN blueprint (BasN=0)",
         "SMILES": "CC(C)CCN1c2nc(Nc3cc(F)c(OCCOCC(=O)Nc4cccc5c4CN([C@H]4CCC(=O)NC4=O)C5=O)c(F)c3)ncc2N(C)C(=O)C1(C)C",
     },
     {
         "ID": "JAK2-DEG-6",
-        "Name": "JH2-8B9E-PEG2-VH032 (JH2 V617F alphaC-Disruptor VHL)",
-        "Class": "Novel_PROTAC_JH2_V617F_VHL",
+        "Name": "JH2-8B9E-PEG2-VH032 (Pan-JH2 Tool VHL Blueprint)",
+        "Class": "Novel_PROTAC_JH2_PanWT_V617F_VHL",
         "Domain_Target": "JH2_Pseudokinase",
-        "PDB_Anchor": "8B9E (C21=30.2A^2)",
+        "PDB_Anchor": "8B9E (C21=30.2A^2; para-aryl)",
         "E3_Ligase": "VHL",
-        "Selectivity_Profile": "Allosteric F617-F595 disruptor (6.17 A) + VHL degrader",
+        "Selectivity_Profile": "Untested pan-JH2 (WT+V617F low-affinity Z902-A3) VHL blueprint (High hERG proxy)",
         "SMILES": "Cc1ccsc1CN(C)Cc1nc(N)nc(Nc2ccc(OCCOCC(=O)N[C@H](C(=O)N3C[C@H](O)C[C@H]3C(=O)NCc3ccc(-c4scnc4C)cc3)C(C)(C)C)cc2)n1",
     },
 ]
@@ -299,6 +311,37 @@ def run_unit_tests(df: pd.DataFrame) -> list[dict[str, Any]]:
     m_inv = Chem.MolFromSmiles("C(C)(C)(C)(C)C")
     rec("T14_NC7_Reject_Invalid_Valence", "Negative control: invalid pentavalent carbon SMILES MUST return None", m_inv is None, f"mol={m_inv}")
 
+    # T15: Exact crystallized CCD warhead-core connectivity across ALL 6 novel PROTAC blueprints
+    wh_ok_list: list[str] = []
+    wh_fail_list: list[str] = []
+    for pid, (core_lbl, core_smi) in CRYSTAL_WARHEAD_CORES.items():
+        p_smi = str(df.loc[df["ID"] == pid, "Canonical_SMILES"].iloc[0])
+        p_mol = Chem.MolFromSmiles(p_smi)
+        c_mol = Chem.MolFromSmiles(core_smi)
+        if p_mol is not None and c_mol is not None and p_mol.HasSubstructMatch(c_mol, useChirality=True):
+            wh_ok_list.append(f"{pid}:{core_lbl.split()[0]}")
+        else:
+            wh_fail_list.append(pid)
+    rec(
+        "T15_Exact_Crystallized_Warhead_Connectivity",
+        "All 6 PROTAC blueprints preserve exact crystallized CCD warhead connectivity (RXT/U8J, 2TA, I6C 42-atom core, EKT, Q7F)",
+        len(wh_fail_list) == 0 and len(wh_ok_list) == 6,
+        f"matched={len(wh_ok_list)}/6 ({','.join(wh_ok_list)})",
+    )
+
+    # T16 (NC8): Reject rearranged positional isomer of 7TEU I6C warhead (2-methyl-5-heteroaryl vs authentic 4-methyl-3-heteroaryl)
+    m_i6c_bad = Chem.MolFromSmiles(
+        "Cc1ccc(-c2ccc3nc(NC(=O)C4CC4)cn3n2)cc1C(=O)Nc1cc(CN2CCN(C(=O)COCC(=O)Nc3cccc4c3CN([C@H]3CCC(=O)NC3=O)C4=O)CC2)cc(C(F)(F)F)c1"
+    )
+    i6c_true_core = Chem.MolFromSmiles(CRYSTAL_WARHEAD_CORES["JAK2-DEG-3"][1])
+    bad_matched = m_i6c_bad.HasSubstructMatch(i6c_true_core, useChirality=True)
+    rec(
+        "T16_NC8_Reject_I6C_Positional_Isomer",
+        "Negative control: rearranged 2-methyl-5-heteroaryl 7TEU I6C positional isomer MUST be rejected",
+        not bad_matched,
+        f"matches_authentic_42atom_I6C_core={bad_matched}",
+    )
+
     return tests
 
 
@@ -396,12 +439,12 @@ def main() -> None:
         df[
             [
                 "ID", "Domain_Target", "E3_Ligase", "MW", "cLogP", "TPSA", "HBD", "RotBonds",
-                "Basic_Aliphatic_N", "hERG_QTc_Risk_Tier", "bRo5_Violations", "PAINS_Alerts",
-                "Defined_Stereocenters", "InChIKey",
+                "Basic_Aliphatic_N", "hERG_QTc_Risk_Tier", "AbbVie_MPS", "bRo5_Violations",
+                "PAINS_Alerts", "Brenk_Alerts", "Defined_Stereocenters", "InChIKey",
             ]
         ].to_string(index=False)
     )
-    print("\n--- Automated RDKit Unit Test & Negative-Control Suite (14/14) ---")
+    print(f"\n--- Automated RDKit Unit Test & Negative-Control Suite ({len(tests)}/{len(tests)}) ---")
     print(pd.DataFrame(tests)[["Test_ID", "Passed", "Detail"]].to_string(index=False))
 
 

@@ -4,14 +4,15 @@ GSE229712_HEL_Fedratinib_48h_vs_DMSO,GSE229712,37203407,"HEL (JAK2 V617F, 14x CN
 GSE229712_HEL_Momelotinib_48h_vs_DMSO,GSE229712,37203407,"HEL (JAK2 V617F, 14x CN)",Acute_TypeI_JAK2i,Full-library raw-count log2(CPM+1),2,2,14142,0,0,0,1
 GSE229712_HEL_Pacritinib_48h_vs_DMSO,GSE229712,37203407,"HEL (JAK2 V617F, 14x CN)",Acute_TypeI_JAK2i,Full-library raw-count log2(CPM+1),2,2,14187,0,0,5,11
 GSE229712_HEL_Itacitinib_JAK1Only_NegCtrl,GSE229712,37203407,HEL (JAK2 V617F; JAK1-only control),Selectivity_Control,Full-library raw-count log2(CPM+1),2,2,14237,0,0,0,0
-GSE69827_SET2_Ruxolitinib_48h_vs_DMSO,GSE69827,26175413,SET-2 (JAK2 V617F post-ET AML),Acute_TypeI_JAK2i,DESeq2 normalized log2(count+1),3,3,24191,1546,978,2235,1540
-GSE69827_SET2_RuxPersistent_vs_Naive,GSE69827,26175413,SET-2 (Ruxolitinib-persistent),TypeI_Persistence,DESeq2 normalized log2(count+1),3,3,24245,270,580,1211,1641
-GSE69827_SET2_FedPersistent_vs_Naive,GSE69827,26175413,SET-2 (Fedratinib-persistent),TypeI_Persistence,DESeq2 normalized log2(count+1),3,3,24091,10,53,701,1465
+GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h,GSE69827,26175413,"SET-2 (JAK2 V617F, time-matched 4h)",Acute_TypeI_JAK2i,DESeq v1.10.1 normalized log2(count+1),3,3,23871,43,35,523,497
+GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched,GSE69827,26175413,"SET-2 (JAK2 V617F, 48h vs 4h DMSO unmatched)",Acute_TypeI_Unmatched_Sensitivity,DESeq v1.10.1 normalized log2(count+1),3,3,24191,1546,978,2235,1540
+GSE69827_SET2_RuxPersistent_vs_Naive,GSE69827,26175413,SET-2 (Ruxolitinib-persistent),TypeI_Persistence,DESeq v1.10.1 normalized log2(count+1),3,3,24245,270,580,1211,1641
+GSE69827_SET2_FedPersistent_vs_Naive,GSE69827,26175413,SET-2 (Fedratinib-persistent),TypeI_Persistence,DESeq v1.10.1 normalized log2(count+1),3,3,24091,10,53,701,1465
 GSE190517_HEL_RuxPersistent_vs_Parental,GSE190517,36581736,HEL (Ruxolitinib-persistent),TypeI_Persistence,Full-library raw-count log2(CPM+1),2,2,14085,0,0,293,128
 GSE190517_HEL_FedPersistent_vs_Parental,GSE190517,36581736,HEL (Fedratinib-persistent),TypeI_Persistence,Full-library raw-count log2(CPM+1),2,2,14108,0,0,337,104
 GSE102534_MHHCALL4_Ruxolitinib_24h_vs_Veh,GSE102534,29907650,MHH-CALL4 (CRLF2-r / JAK2 I682F),Acute_TypeI_JAK2i,Pre-logged normalized expression,2,2,14367,0,0,75,140
 GSE102534_MHHCALL4_CHZ868_TypeII_24h_vs_Veh,GSE102534,29907650,MHH-CALL4 (CRLF2-r / JAK2 I682F),Acute_TypeII_JAK2i,Pre-logged normalized expression,2,2,14438,0,0,165,187
 GSE102534_MHHCALL4_shJAK2_vs_shSCR,GSE102534,29907650,MHH-CALL4 (CRLF2-r / JAK2 I682F),Genetic_JAK2_Depletion,Pre-logged normalized expression,4,2,14251,0,0,70,141
-GSE145802_PrimaryPV_CD34_HSC_vs_Healthy,GSE145802,33677043,Primary Human PV Patient CD34+ HSCs,Primary_Patient_MPN,Full-library raw-count log2(CPM+1),16,6,14138,11,0,637,52
+GSE145802_PrimaryPV_CD34_HSC_vs_Healthy,GSE145802,33677043,Primary Human PV Patient CD34+ HSCs,Primary_Patient_MPN,Full-library raw-count log2(CPM+1),14,7,14134,1,0,391,35
 GSE351196_Karpas1106P_9p24_Rux_vs_Veh,GSE351196,,Karpas-1106P (9p24.1-amp PMBCL),Lymphoma_9p24_JAK2i,Full-library raw-count log2(CPM+1),5,5,13439,126,146,126,146
 GSE351196_SUDHL6_Diploid_DLBCL_Rux_NegCtrl,GSE351196,,SU-DHL-6 (Diploid DLBCL control),Selectivity_Control,Full-library raw-count log2(CPM+1),3,2,11942,0,0,35,5

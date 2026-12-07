@@ -12,15 +12,22 @@ Methodological Rigor:
   - Explicitly excludes ROLE_COD == 'DN' (Drug Not Administered).
   - Enforces explicit INDI_DRUG_SEQ-to-Primary-Suspect (PS) DRUG_SEQ linkage.
   - Segregates oral JAKAFI (MPN_Myelofibrosis_PV_Only vs GVHD_Only) from topical
-    OPZELURA cream (route + brand + dermatology exclusion) using word-bounded (\b)
+    OPZELURA cream (brand + dosage form + route + dermatology hierarchy, explicitly
+    detecting and auditing the 2025-2026 FAERS JAKAFI/JAKAVI route='TOPICAL' coding
+    artifact with strict route-concordant sensitivity analysis) using word-bounded (\b)
     mutually disjoint indication regexes with zero vitiligo/dermatitis leakage.
   - Computes ROR (95% CI), PRR, WHO-UMC Norén IC & IC025, two-sided Fisher exact p
-    + BH-FDR, and strictly disjoint (0-overlap) head-to-head ORs.
-  - Computes SIGNED THER start-date deltas (comed_start - jak2i_start in days) plus
-    interval-overlap verification for CYP3A4 inhibitor (azole/fluconazole) &
-    anticoagulant/antiplatelet DDIs, benchmarked against statin & levothyroxine
-    negative controls.
-  - Downloads and parses verbatim July-August 2026 NIH DailyMed SPL XML labels for
+    + BH-FDR, and strictly disjoint (0-overlap) head-to-head ORs across purified
+    MedDRA clusters (separating strict Wernicke PT, strict diarrhea, strict named
+    withdrawal PTs excluding splenomegaly, NMSC excluding melanoma, and secondary
+    lymphoma vs AML transformation).
+  - Computes SIGNED THER start-date deltas (comed_start - jak2i_start in days),
+    interval-overlap verification (including strict two-complete-interval overlap
+    and non-overlapping subset rates) for fluconazole, pure azole inhibitors, broad
+    CYP3A4 inhibitors (azoles + clarithromycin + ritonavir/Paxlovid), and
+    anticoagulants, benchmarked transparently against statin & levothyroxine
+    negative controls across all tested endpoints.
+  - Downloads and parses verbatim June-July 2026 NIH DailyMed SPL XML labels for
     JAKAFI, INREBIC, VONJO, OJJAARA, and OPZELURA (asserting non-empty setId &
     versionNumber).
 """
@@ -61,7 +68,7 @@ QUARTERS = [
 
 FDA_QDE_URL_TMPL = "https://fis.fda.gov/content/Exports/faers_ascii_{q}.zip"
 
-# Verified July-August 2026 NIH DailyMed SPL setIds
+# Verified June-July 2026 NIH DailyMed SPL setIds (Effective_Time: 20260630-20260730)
 DAILYMED_LABELS: dict[str, tuple[str, str]] = {
     "ruxolitinib_oral": ("JAKAFI", "f1c82580-87ae-11e0-bc84-0002a5d5c51b"),
     "fedratinib": ("INREBIC", "f0f55a2a-4e0c-4cba-8571-03e1424486d7"),
@@ -70,11 +77,14 @@ DAILYMED_LABELS: dict[str, tuple[str, str]] = {
     "ruxolitinib_topical": ("OPZELURA", "24da5509-6631-4795-9d42-273faecd08e7"),
 }
 
-# Drug patterns (normalized uppercase)
+# Drug, brand, route, and dosage-form patterns (normalized uppercase)
 RUX_ANY_RE = re.compile(r"\b(RUXOLITINIB|JAKAFI|JAKAVI|OPZELURA|INCB018424|INC424)\b")
 OPZELURA_BRAND_RE = re.compile(r"\bOPZELURA\b")
+ORAL_BRAND_RE = re.compile(r"\b(JAKAFI|JAKAVI)\b")
 TOPICAL_ROUTE_RE = re.compile(r"\b(TOPICAL|CUTANEOUS|TRANSDERMAL|DERMAL|CREAM|OINTMENT|LOTION|SKIN)\b")
-TOPICAL_TEXT_RE = re.compile(r"\b(CREAM|OINTMENT|TOPICAL|LOTION|1\.5%)\b")
+ORAL_ROUTE_RE = re.compile(r"\b(ORAL|ORAL USE|PER OS)\b")
+TOPICAL_FORM_TEXT_RE = re.compile(r"(?:\b(CREAM|OINTMENT|TOPICAL|LOTION)\b|(?<!\w)1\.5%(?!\w))")
+ORAL_FORM_TEXT_RE = re.compile(r"\b(TABLET|CAPSULE|ORAL SOLUTION|ORAL SUSPENSION)\b")
 
 JAK2_OTHER_PATTERNS: dict[str, re.Pattern[str]] = {
     "fedratinib": re.compile(r"\b(FEDRATINIB|INREBIC|TG101348|SAR302503)\b"),
@@ -83,9 +93,13 @@ JAK2_OTHER_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 CONCOMITANT_PATTERNS: dict[str, re.Pattern[str]] = {
-    "cyp3a4_azole_inhib": re.compile(
+    "broad_cyp3a4_inhib": re.compile(
         r"\b(FLUCONAZOLE|DIFLUCAN|POSACONAZOLE|NOXAFIL|VORICONAZOLE|VFEND|"
         r"ITRACONAZOLE|SPORANOX|KETOCONAZOLE|CLARITHROMYCIN|BIAXIN|RITONAVIR|PAXLOVID|NIRMATRELVIR)\b"
+    ),
+    "pure_azole_inhib": re.compile(
+        r"\b(FLUCONAZOLE|DIFLUCAN|POSACONAZOLE|NOXAFIL|VORICONAZOLE|VFEND|"
+        r"ITRACONAZOLE|SPORANOX|KETOCONAZOLE)\b"
     ),
     "fluconazole": re.compile(r"\b(FLUCONAZOLE|DIFLUCAN)\b"),
     "strong_azole": re.compile(r"\b(POSACONAZOLE|NOXAFIL|VORICONAZOLE|VFEND|ITRACONAZOLE|SPORANOX|KETOCONAZOLE)\b"),
@@ -120,7 +134,7 @@ DERM_INDI_RE = re.compile(
     r"\b(VITILIGO|ATOPIC DERMATITIS|DERMATITIS ATOPIC|ECZEMA|ALOPECIA|PSORIASIS|LICHEN PLANUS|PRURIGO|HIDRADENITIS|SEBORRHOEIC DERMATITIS)\b"
 )
 
-# 14 Mechanistically Grounded MedDRA PT Clusters (+ strict single/narrow sensitivity clusters)
+# 20 Mechanistically Grounded MedDRA PT Clusters (including purified narrow/strict single-PT clusters)
 AE_CLUSTERS: dict[str, set[str]] = {
     "Wernicke_Encephalopathy_Thiamine": {
         "WERNICKE'S ENCEPHALOPATHY",
@@ -134,10 +148,13 @@ AE_CLUSTERS: dict[str, set[str]] = {
         "OPHTHALMOPLEGIA",
         "NYSTAGMUS",
     },
-    "Wernicke_Strict_PT": {
+    "Wernicke_Thiamine_Composite": {
         "WERNICKE'S ENCEPHALOPATHY",
         "THIAMINE DEFICIENCY",
         "VITAMIN B1 DEFICIENCY",
+    },
+    "Wernicke_Encephalopathy_Exact": {
+        "WERNICKE'S ENCEPHALOPATHY",
     },
     "Herpes_Zoster_Opportunistic_Infection": {
         "HERPES ZOSTER",
@@ -179,7 +196,6 @@ AE_CLUSTERS: dict[str, set[str]] = {
         "SQUAMOUS CELL CARCINOMA",
         "KERATOACANTHOMA",
         "BOWEN'S DISEASE",
-        "MALIGNANT MELANOMA",
         "METASTATIC SQUAMOUS CELL CARCINOMA",
     },
     "NMSC_Strict_cSCC_BCC_Merkel": {
@@ -187,12 +203,14 @@ AE_CLUSTERS: dict[str, set[str]] = {
         "BASAL CELL CARCINOMA",
         "MERKEL CELL CARCINOMA",
     },
-    "Secondary_Lymphoma_Leukemia": {
+    "Secondary_Lymphoma_Only": {
         "LYMPHOMA",
         "B-CELL LYMPHOMA",
         "DIFFUSE LARGE B-CELL LYMPHOMA",
         "NON-HODGKIN'S LYMPHOMA",
         "HODGKIN'S DISEASE",
+    },
+    "AML_Leukemic_Transformation": {
         "ACUTE MYELOID LEUKAEMIA",
         "ACUTE MYELOID LEUKEMIA",
         "LEUKAEMIC TRANSFORMATION",
@@ -252,6 +270,10 @@ AE_CLUSTERS: dict[str, set[str]] = {
         "COLITIS",
         "GASTROINTESTINAL TOXICITY",
     },
+    "GI_Diarrhea_Strict": {
+        "DIARRHOEA",
+        "DIARRHEA",
+    },
     "MACE_Thrombosis_VTE": {
         "MYOCARDIAL INFARCTION",
         "ACUTE MYOCARDIAL INFARCTION",
@@ -265,7 +287,12 @@ AE_CLUSTERS: dict[str, set[str]] = {
         "SPLANCHNIC VEIN THROMBOSIS",
         "VENOUS THROMBOSIS",
     },
-    "Withdrawal_Rebound_SIRS": {
+    "Withdrawal_Named_PT_Strict": {
+        "DRUG WITHDRAWAL SYNDROME",
+        "WITHDRAWAL SYNDROME",
+        "REBOUND EFFECT",
+    },
+    "Withdrawal_Rebound_Broad_Incl_Splenomegaly": {
         "DRUG WITHDRAWAL SYNDROME",
         "WITHDRAWAL SYNDROME",
         "REBOUND EFFECT",
@@ -462,8 +489,24 @@ def calc_disprop(a: int, b: int, c: int, d: int) -> dict[str, Any]:
     }
 
 
+def intervals_overlap_strict_complete(
+    iv_a: list[tuple[dt.date | None, dt.date | None]],
+    iv_b: list[tuple[dt.date | None, dt.date | None]],
+) -> bool:
+    """True ONLY when both drugs have complete exact 8-digit start AND end dates with non-empty intersection."""
+    for sa, ea in iv_a:
+        if sa is None or ea is None or ea < sa:
+            continue
+        for sb, eb in iv_b:
+            if sb is None or eb is None or eb < sb:
+                continue
+            if max(sa, sb) <= min(ea, eb):
+                return True
+    return False
+
+
 def fetch_and_parse_dailymed_labels() -> pd.DataFrame:
-    """Download verbatim July-August 2026 NIH DailyMed SPL XMLs into .cache/dailymed/."""
+    """Download verbatim June-July 2026 NIH DailyMed SPL XMLs into .cache/dailymed/."""
     ns = {"hl7": "urn:hl7-org:v3"}
     rows = []
     for drug_key, (brand, setid) in DAILYMED_LABELS.items():
@@ -489,7 +532,7 @@ def fetch_and_parse_dailymed_labels() -> pd.DataFrame:
             if code_el is None:
                 continue
             code = code_el.attrib.get("code", "")
-            if code in ("34066-1", "43685-7", "34073-7", "34067-9", "34068-7", "34084-4"):
+            if code in ("34066-1", "43685-7", "34073-7", "34067-9", "34068-7", "34084-4", "34090-1", "43679-0"):
                 txt = " ".join("".join(sec.itertext()).split())
                 if code not in sec_texts or len(txt) > len(sec_texts[code]):
                     sec_texts[code] = txt
@@ -498,7 +541,17 @@ def fetch_and_parse_dailymed_labels() -> pd.DataFrame:
         wp = sec_texts.get("43685-7", "")
         ddi = sec_texts.get("34073-7", "")
         ind = sec_texts.get("34067-9", "")
+        ar = sec_texts.get("34084-4", "")
+        cp = f"{sec_texts.get('34090-1', '')} {sec_texts.get('43679-0', '')}"
         full_warn = f"{bw} {wp} {ddi}".upper()
+        ar_u = ar.upper()
+        cp_u = cp.upper()
+
+        # Word-bounded ENCEPHALOPATHY check prevents false-positive substring match on LEUKOENCEPHALOPATHY (PML)!
+        has_wernicke = ("WERNICKE" in full_warn) or bool(re.search(r"\bENCEPHALOPATHY\b", full_warn))
+        has_sec5_neuro = bool(re.search(r"\b(PERIPHERAL NEUROPATHY|POLYNEUROPATHY|NEUROPATHY PERIPHERAL)\b", full_warn))
+        has_sec6_neuro = bool(re.search(r"\b(PERIPHERAL NEUROPATHY|POLYNEUROPATHY|NEUROPATHY PERIPHERAL|PERIPHERAL MOTOR NEUROPATHY)\b", ar_u))
+        has_acvr1 = "ACVR1" in cp_u or "ALK2" in cp_u
 
         rows.append(
             {
@@ -509,7 +562,7 @@ def fetch_and_parse_dailymed_labels() -> pd.DataFrame:
                 "Effective_Time": eff_val,
                 "Has_Boxed_Warning": bool(bw),
                 "Boxed_Warning_Excerpt": bw[:420],
-                "Label_Wernicke_Encephalopathy": "WERNICKE" in full_warn or "ENCEPHALOPATHY" in full_warn,
+                "Label_Wernicke_Encephalopathy": has_wernicke,
                 "Label_Herpes_Zoster_Infection": "HERPES ZOSTER" in full_warn or "OPPORTUNISTIC" in full_warn,
                 "Label_NMSC_Skin_Cancer": "NON-MELANOMA SKIN CANCER" in full_warn or "BASAL CELL" in full_warn or "SQUAMOUS CELL" in full_warn,
                 "Label_Hemorrhage": "HEMORRHAGE" in full_warn or "BLEEDING" in full_warn,
@@ -518,6 +571,9 @@ def fetch_and_parse_dailymed_labels() -> pd.DataFrame:
                 "Label_Hepatotoxicity": "HEPATOTOXICITY" in full_warn or "HEPATIC" in full_warn,
                 "Label_CYP3A4_Fluconazole_DDI": "CYP3A4" in full_warn or "FLUCONAZOLE" in full_warn,
                 "Label_Withdrawal_Rebound": "DISCONTINU" in full_warn and ("SPLENOMEGALY" in full_warn or "EXACERBATION" in full_warn or "SHOCK" in full_warn),
+                "Label_Section5_Neuropathy": has_sec5_neuro,
+                "Label_Section6_Neuropathy": has_sec6_neuro,
+                "Label_ACVR1_Mechanism": has_acvr1,
                 "DDI_Excerpt": ddi[:350],
                 "Indications_Excerpt": ind[:300],
             }
@@ -629,11 +685,10 @@ def main() -> None:
         # Quarter-local maps
         # ps_seqs_by_pid[pid] = set of PS drug_seq for ANY drug (to enforce PS-linked MPN/GVHD background!)
         ps_seqs_by_pid: dict[int, set[str]] = defaultdict(set)
-        # jak2_ps_seqs[pid] = list of (drug_key, drug_seq, is_topical_flag)
-        jak2_ps_seqs: dict[int, list[tuple[str, str, bool]]] = defaultdict(list)
-        # comed_seqs[pid] = dict[comed_key -> set[drug_seq]] (only tracked for cases containing any JAK2 drug)
-        all_drug_rows_for_jak2_pid: dict[int, list[tuple[str, str, str]]] = defaultdict(list)
+        # jak2_ps_seqs[pid] = list of (drug_key, drug_seq, is_pos_topical, is_pos_oral, is_jakafi_top_conflict)
+        jak2_ps_seqs: dict[int, list[tuple[str, str, bool, bool, bool]]] = defaultdict(list)
         q_jak2_pids: set[int] = set()
+        q_pos_topical_pids: set[int] = set()
 
         with zipfile.ZipFile(zp) as zf:
             # 1. DRUG table (strictly excluding ROLE_COD == 'DN')
@@ -647,6 +702,8 @@ def main() -> None:
                 i_dname = hdr.index("drugname")
                 i_ai = hdr.index("prod_ai") if "prod_ai" in hdr else -1
                 i_route = hdr.index("route") if "route" in hdr else -1
+                i_form = hdr.index("dose_form") if "dose_form" in hdr else -1
+                i_vbm = hdr.index("dose_vbm") if "dose_vbm" in hdr else -1
 
                 # First pass over quarter DRUG: identify PS seqs + JAK2 PS hits + store drug lines for JAK2 cases
                 q_comed_candidates: dict[int, list[tuple[str, str]]] = defaultdict(list)
@@ -667,23 +724,36 @@ def main() -> None:
                     dname = parts[i_dname].strip().upper()
                     ai = parts[i_ai].strip().upper() if (i_ai >= 0 and i_ai < len(parts)) else ""
                     route = parts[i_route].strip().upper() if (i_route >= 0 and i_route < len(parts)) else ""
+                    form = parts[i_form].strip().upper() if (i_form >= 0 and i_form < len(parts)) else ""
+                    vbm = parts[i_vbm].strip().upper() if (i_vbm >= 0 and i_vbm < len(parts)) else ""
                     txt = f"{dname} {ai}"
+                    form_txt = f"{txt} {form} {vbm}"
 
                     if role == "PS":
                         ps_seqs_by_pid[pid].add(seq)
                         if RUX_ANY_RE.search(txt):
-                            is_top = bool(
-                                OPZELURA_BRAND_RE.search(txt)
-                                or TOPICAL_ROUTE_RE.search(route)
-                                or TOPICAL_TEXT_RE.search(txt)
-                            )
-                            dkey = "ruxolitinib_topical" if is_top else "ruxolitinib_oral"
-                            jak2_ps_seqs[pid].append((dkey, seq, is_top))
+                            has_opz = bool(OPZELURA_BRAND_RE.search(txt))
+                            has_oral_brand = bool(ORAL_BRAND_RE.search(txt))
+                            has_top_form = bool(TOPICAL_FORM_TEXT_RE.search(form_txt))
+                            has_oral_form = bool(ORAL_FORM_TEXT_RE.search(form_txt))
+                            has_top_route = bool(TOPICAL_ROUTE_RE.search(route))
+                            has_oral_route = bool(ORAL_ROUTE_RE.search(route))
+
+                            # Detect 2025-2026 FAERS coding artifact: oral tablet brand JAKAFI/JAKAVI coded route='TOPICAL'
+                            # without OPZELURA brand or cream/ointment/1.5% dosage form
+                            is_jakafi_top_conflict = has_oral_brand and has_top_route and (not has_opz) and (not has_top_form)
+                            is_pos_topical = has_opz or has_top_form or (has_top_route and (not has_oral_brand) and (not has_oral_form))
+                            is_pos_oral = has_oral_brand or has_oral_form or (has_oral_route and (not has_opz) and (not has_top_form))
+
+                            dkey = "ruxolitinib_topical" if is_pos_topical else "ruxolitinib_oral"
+                            if is_pos_topical:
+                                q_pos_topical_pids.add(pid)
+                            jak2_ps_seqs[pid].append((dkey, seq, is_pos_topical, is_pos_oral, is_jakafi_top_conflict))
                             q_jak2_pids.add(pid)
                         else:
                             for dkey, pat in JAK2_OTHER_PATTERNS.items():
                                 if pat.search(txt):
-                                    jak2_ps_seqs[pid].append((dkey, seq, False))
+                                    jak2_ps_seqs[pid].append((dkey, seq, False, True, False))
                                     q_jak2_pids.add(pid)
 
                     # Check concomitant patterns for any active non-DN drug (will keep only for q_jak2_pids)
@@ -743,8 +813,9 @@ def main() -> None:
                                 q_jak2_indi_flags[pid]["derm"] = True
 
             # Enforce strict mutual disjointness on background MPN & GVHD cohorts
-            q_mpn_pure = q_mpn_pids - q_gvhd_pids - q_derm_pids
-            q_gvhd_pure = q_gvhd_pids - q_mpn_pids - q_derm_pids
+            # Exclude positive topical/OPZELURA cases BEFORE constructing active oncology backgrounds!
+            q_mpn_pure = q_mpn_pids - q_gvhd_pids - q_derm_pids - q_pos_topical_pids
+            q_gvhd_pure = q_gvhd_pids - q_mpn_pids - q_derm_pids - q_pos_topical_pids
             mpn_bg_pids.update(q_mpn_pure)
             gvhd_bg_pids.update(q_gvhd_pure)
 
@@ -825,11 +896,16 @@ def main() -> None:
             # Finalize quarter JAK2 case records
             for pid in q_jak2_pids:
                 flags = q_jak2_indi_flags[pid]
-                # Reclassify ruxolitinib as topical if PS indication is strictly Dermatology (vitiligo/atopic derm) even when route was blank!
+                # Reclassify generic ruxolitinib (lacking oral brand/route/tablet evidence) as topical
+                # ONLY when PS indication is strictly Dermatology (vitiligo/atopic derm) and not MPN/GVHD.
+                # Oral JAKAFI/JAKAVI tablets used off-label in alopecia/dermatology stay ruxolitinib_oral!
                 drugs_set: set[str] = set()
                 drug_ther: dict[str, list[tuple[str, str]]] = defaultdict(list)
-                for dkey, seq, is_top in jak2_ps_seqs[pid]:
-                    if dkey == "ruxolitinib_oral" and flags["derm"] and not flags["mpn"] and not flags["gvhd"]:
+                has_jakafi_top_conflict = False
+                for dkey, seq, is_pos_top, is_pos_oral, is_conflict in jak2_ps_seqs[pid]:
+                    if is_conflict:
+                        has_jakafi_top_conflict = True
+                    if dkey == "ruxolitinib_oral" and (not is_pos_oral) and flags["derm"] and not flags["mpn"] and not flags["gvhd"]:
                         dkey = "ruxolitinib_topical"
                     drugs_set.add(dkey)
                     if (pid, seq) in q_ther:
@@ -842,8 +918,10 @@ def main() -> None:
                     indi_stratum = "MPN_Myelofibrosis_PV_Only"
                 elif flags["gvhd"] and not flags["mpn"] and not flags["derm"] and "ruxolitinib_topical" not in drugs_set:
                     indi_stratum = "GVHD_Only"
-                elif flags["derm"] or "ruxolitinib_topical" in drugs_set:
-                    indi_stratum = "Dermatology_Topical_Opzelura_Excluded"
+                elif "ruxolitinib_topical" in drugs_set:
+                    indi_stratum = "Topical_Opzelura_Excluded"
+                elif flags["derm"]:
+                    indi_stratum = "Dermatology_Oral_OffLabel_Excluded"
                 else:
                     indi_stratum = "Other_or_Unspecified"
 
@@ -864,6 +942,7 @@ def main() -> None:
                     "country": ctry,
                     "drugs": drugs_set,
                     "indi_stratum": indi_stratum,
+                    "route_conflict_jakafi_topical": has_jakafi_top_conflict,
                     "aes": set(q_case_clusters.get(pid, set())),
                     "outcomes": set(q_jak2_outc.get(pid, set())),
                     "comeds": comed_set,
@@ -884,8 +963,11 @@ def main() -> None:
     cohort_defs = [
         ("ruxolitinib_oral", "Global_PS", lambda r: "ruxolitinib_oral" in r["drugs"]),
         ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", lambda r: "ruxolitinib_oral" in r["drugs"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only"),
+        ("ruxolitinib_oral", "MPN_Strict_Route_Concordant", lambda r: "ruxolitinib_oral" in r["drugs"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only" and not r["route_conflict_jakafi_topical"]),
+        ("ruxolitinib_oral", "JAKAFI_TopicalRoute_Artifact_All", lambda r: "ruxolitinib_oral" in r["drugs"] and r["route_conflict_jakafi_topical"]),
+        ("ruxolitinib_oral", "JAKAFI_TopicalRoute_Artifact_MPN", lambda r: "ruxolitinib_oral" in r["drugs"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only" and r["route_conflict_jakafi_topical"]),
         ("ruxolitinib_oral", "GVHD_Only", lambda r: "ruxolitinib_oral" in r["drugs"] and r["indi_stratum"] == "GVHD_Only"),
-        ("ruxolitinib_topical", "Dermatology_Topical_Opzelura_Excluded", lambda r: "ruxolitinib_topical" in r["drugs"] or r["indi_stratum"] == "Dermatology_Topical_Opzelura_Excluded"),
+        ("ruxolitinib_topical", "Topical_Opzelura_Excluded", lambda r: "ruxolitinib_topical" in r["drugs"]),
         ("fedratinib", "Global_PS", lambda r: "fedratinib" in r["drugs"]),
         ("fedratinib", "MPN_Myelofibrosis_PV_Only", lambda r: "fedratinib" in r["drugs"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only"),
         ("pacritinib", "Global_PS", lambda r: "pacritinib" in r["drugs"]),
@@ -989,18 +1071,23 @@ def main() -> None:
     ]
     h2h_aes = [
         "Wernicke_Encephalopathy_Thiamine",
-        "Wernicke_Strict_PT",
+        "Wernicke_Thiamine_Composite",
+        "Wernicke_Encephalopathy_Exact",
         "Herpes_Zoster_Opportunistic_Infection",
         "Herpes_Zoster_Strict",
         "NMSC_Skin_Cancer",
         "NMSC_Strict_cSCC_BCC_Merkel",
+        "Secondary_Lymphoma_Only",
+        "AML_Leukemic_Transformation",
         "Anemia_Transfusion",
         "Thrombocytopenia",
         "Hemorrhage_Major_Bleeding",
         "QTc_Prolongation_Arrhythmia",
         "GI_Diarrhea_Nausea_Vomiting",
+        "GI_Diarrhea_Strict",
         "MACE_Thrombosis_VTE",
-        "Withdrawal_Rebound_SIRS",
+        "Withdrawal_Named_PT_Strict",
+        "Withdrawal_Rebound_Broad_Incl_Splenomegaly",
         "Hepatotoxicity_DILI",
         "Peripheral_Neuropathy",
     ]
@@ -1036,10 +1123,61 @@ def main() -> None:
                 }
             )
 
+    # Strict route-concordant sensitivity analysis: exclude JAKAFI/JAKAVI route='TOPICAL' coding-conflict cases from oral ruxolitinib
+    for d1 in ["fedratinib", "pacritinib", "momelotinib"]:
+        c1 = [r for r in jak2_cases.values() if r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only" and (d1 in r["drugs"]) and ("ruxolitinib_oral" not in r["drugs"])]
+        c2 = [
+            r for r in jak2_cases.values()
+            if r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only"
+            and ("ruxolitinib_oral" in r["drugs"])
+            and (d1 not in r["drugs"])
+            and (not r["route_conflict_jakafi_topical"])
+        ]
+        n_overlap = sum(
+            1 for r in jak2_cases.values()
+            if r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only" and (d1 in r["drugs"]) and ("ruxolitinib_oral" in r["drugs"])
+        )
+        for ae in [
+            "Wernicke_Thiamine_Composite", "Wernicke_Encephalopathy_Exact",
+            "Herpes_Zoster_Opportunistic_Infection", "Herpes_Zoster_Strict",
+            "GI_Diarrhea_Nausea_Vomiting", "GI_Diarrhea_Strict",
+            "Anemia_Transfusion", "Peripheral_Neuropathy",
+            "Withdrawal_Named_PT_Strict", "Withdrawal_Rebound_Broad_Incl_Splenomegaly",
+        ]:
+            a = sum(1 for r in c1 if ae in r["aes"])
+            b = len(c1) - a
+            c = sum(1 for r in c2 if ae in r["aes"])
+            d = len(c2) - c
+            st = calc_disprop(a, b, c, d)
+            h2h_rows.append(
+                {
+                    "Comparison": f"{d1}_vs_ruxolitinib_oral",
+                    "Stratum": "MPN_Strict_Route_Concordant_Sensitivity",
+                    "AE_Cluster": ae,
+                    "N_Drug1_Disjoint": len(c1),
+                    "N_Drug2_Disjoint": len(c2),
+                    "N_Overlap_Excluded": n_overlap,
+                    "Drug1_AE_N": a,
+                    "Drug1_AE_Pct": st["Drug_AE_Pct"],
+                    "Drug2_AE_N": c,
+                    "Drug2_AE_Pct": st["Comp_AE_Pct"],
+                    "OR": st["ROR"],
+                    "OR_CI95_Low": st["ROR_CI95_Low"],
+                    "OR_CI95_High": st["ROR_CI95_High"],
+                    "Fisher_p": st["Fisher_p"],
+                    "Haldane_Corrected": st["Haldane_Corrected"],
+                }
+            )
+
     # Also compare ruxolitinib_oral GVHD_Only vs MPN_Myelofibrosis_PV_Only (indication-stratification proof!)
     rux_gvhd = [r for r in jak2_cases.values() if "ruxolitinib_oral" in r["drugs"] and r["indi_stratum"] == "GVHD_Only"]
     rux_mpn = [r for r in jak2_cases.values() if "ruxolitinib_oral" in r["drugs"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only"]
-    for ae in ["Herpes_Zoster_Opportunistic_Infection", "Herpes_Zoster_Strict", "NMSC_Skin_Cancer", "Anemia_Transfusion", "Thrombocytopenia", "Withdrawal_Rebound_SIRS", "MACE_Thrombosis_VTE"]:
+    for ae in [
+        "Herpes_Zoster_Opportunistic_Infection", "Herpes_Zoster_Strict",
+        "NMSC_Skin_Cancer", "Anemia_Transfusion", "Thrombocytopenia",
+        "Withdrawal_Named_PT_Strict", "Withdrawal_Rebound_Broad_Incl_Splenomegaly",
+        "MACE_Thrombosis_VTE",
+    ]:
         a = sum(1 for r in rux_gvhd if ae in r["aes"])
         b = len(rux_gvhd) - a
         c = sum(1 for r in rux_mpn if ae in r["aes"])
@@ -1066,21 +1204,25 @@ def main() -> None:
         )
 
     h2h_df = pd.DataFrame(h2h_rows)
-    h2h_df["BH_FDR_q"] = multipletests(h2h_df["Fisher_p"].values, method="fdr_bh")[1]
+    h2h_df["BH_FDR_q"] = np.nan
+    for strat in h2h_df["Stratum"].unique():
+        mask = h2h_df["Stratum"] == strat
+        h2h_df.loc[mask, "BH_FDR_q"] = multipletests(h2h_df.loc[mask, "Fisher_p"].values, method="fdr_bh")[1]
     h2h_df.to_csv(BASE_DIR / "faers_jak2_head_to_head.csv", index=False)
 
     # ------------------------------------------------------------------
     # 4. REAL-WORLD CONCOMITANT DDIs + SIGNED THER START-DATE DELTAS + NEGATIVE CONTROLS
     # ------------------------------------------------------------------
     ddi_specs = [
-        ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "cyp3a4_azole_inhib", ["Anemia_Transfusion", "Thrombocytopenia", "Herpes_Zoster_Opportunistic_Infection", "Hemorrhage_Major_Bleeding", "Hospitalization", "Death"]),
-        ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "fluconazole", ["Anemia_Transfusion", "Thrombocytopenia", "Herpes_Zoster_Opportunistic_Infection", "Hospitalization", "Death"]),
+        ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "broad_cyp3a4_inhib", ["Anemia_Transfusion", "Thrombocytopenia", "Herpes_Zoster_Opportunistic_Infection", "Hemorrhage_Major_Bleeding", "Hospitalization", "Death"]),
+        ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "pure_azole_inhib", ["Anemia_Transfusion", "Thrombocytopenia", "Herpes_Zoster_Opportunistic_Infection", "Hemorrhage_Major_Bleeding", "Hospitalization", "Death"]),
+        ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "fluconazole", ["Anemia_Transfusion", "Thrombocytopenia", "Herpes_Zoster_Opportunistic_Infection", "Hemorrhage_Major_Bleeding", "Hospitalization", "Death"]),
         ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "anticoag_antiplatelet", ["Hemorrhage_Major_Bleeding", "Hospitalization", "Death"]),
         ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "anticoag_only", ["Hemorrhage_Major_Bleeding", "Hospitalization", "Death"]),
         ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "statin_negctrl", ["Anemia_Transfusion", "Thrombocytopenia", "Hemorrhage_Major_Bleeding", "Herpes_Zoster_Opportunistic_Infection", "Hospitalization"]),
         ("ruxolitinib_oral", "MPN_Myelofibrosis_PV_Only", "levothyroxine_negctrl", ["Anemia_Transfusion", "Thrombocytopenia", "Hemorrhage_Major_Bleeding", "Herpes_Zoster_Opportunistic_Infection", "Hospitalization"]),
         ("pacritinib", "MPN_Myelofibrosis_PV_Only", "anticoag_antiplatelet", ["Hemorrhage_Major_Bleeding", "Hospitalization"]),
-        ("fedratinib", "MPN_Myelofibrosis_PV_Only", "cyp3a4_azole_inhib", ["Wernicke_Encephalopathy_Thiamine", "GI_Diarrhea_Nausea_Vomiting", "Hospitalization"]),
+        ("fedratinib", "MPN_Myelofibrosis_PV_Only", "broad_cyp3a4_inhib", ["Wernicke_Encephalopathy_Thiamine", "GI_Diarrhea_Nausea_Vomiting", "Hospitalization"]),
     ]
 
     ddi_rows: list[dict[str, Any]] = []
@@ -1091,20 +1233,26 @@ def main() -> None:
 
         # Compute SIGNED THER start-date deltas (comed_start - jak2i_start) & interval overlap on exposed cases
         overlap_c = Counter()
+        strict_complete_overlap_n = 0
         signed_deltas: list[int] = []
         for r in exp_cases:
             d_iv = [(parse_faers_date_int(s), parse_faers_date_int(e)) for s, e in r["drug_ther"].get(dname, [])]
             c_iv = [(parse_faers_date_int(s), parse_faers_date_int(e)) for s, e in r["comed_ther"].get(ckey, [])]
             overlap_c[intervals_overlap(d_iv, c_iv)] += 1
-            d_starts = [parse_exact_date(s) for s, _ in r["drug_ther"].get(dname, []) if parse_exact_date(s) is not None]
-            c_starts = [parse_exact_date(s) for s, _ in r["comed_ther"].get(ckey, []) if parse_exact_date(s) is not None]
+            d_ex_iv = [(parse_exact_date(s), parse_exact_date(e)) for s, e in r["drug_ther"].get(dname, [])]
+            c_ex_iv = [(parse_exact_date(s), parse_exact_date(e)) for s, e in r["comed_ther"].get(ckey, [])]
+            if intervals_overlap_strict_complete(d_ex_iv, c_ex_iv):
+                strict_complete_overlap_n += 1
+            d_starts = [s for s, _ in d_ex_iv if s is not None]
+            c_starts = [s for s, _ in c_ex_iv if s is not None]
             if d_starts and c_starts:
-                # Use earliest start of each drug to measure signed initiation order (comed_start - jak2i_start)
                 signed_deltas.append((min(c_starts) - min(d_starts)).days)
 
         med_delta = clean_round(float(np.median(signed_deltas)), 1) if signed_deltas else np.nan
         iqr_delta = clean_round(float(np.percentile(signed_deltas, 75) - np.percentile(signed_deltas, 25)), 1) if signed_deltas else np.nan
         pct_pre_or_same = clean_round(100.0 * sum(1 for x in signed_deltas if x <= 0) / len(signed_deltas), 1) if signed_deltas else np.nan
+        n_dated = overlap_c["overlap_confirmed"] + overlap_c["non_overlapping"]
+        pct_dated_nonoverlap = clean_round(100.0 * overlap_c["non_overlapping"] / n_dated, 1) if n_dated > 0 else np.nan
 
         for ep in endpoints:
             if ep == "Hospitalization":
@@ -1136,7 +1284,9 @@ def main() -> None:
                     "OR_CI95_High": st["ROR_CI95_High"],
                     "Fisher_p": st["Fisher_p"],
                     "THER_Overlap_Confirmed_N": overlap_c["overlap_confirmed"],
+                    "THER_Strict_Complete_Overlap_N": strict_complete_overlap_n,
                     "THER_NonOverlapping_N": overlap_c["non_overlapping"],
+                    "THER_Dated_NonOverlap_Pct": pct_dated_nonoverlap,
                     "THER_Dates_Missing_N": overlap_c["dates_missing"],
                     "THER_BothExactStarts_N": len(signed_deltas),
                     "THER_Median_Signed_Delta_Days": med_delta,
@@ -1149,7 +1299,7 @@ def main() -> None:
     ddi_df.to_csv(BASE_DIR / "faers_jak2_ddi_summary.csv", index=False)
 
     # ------------------------------------------------------------------
-    # 5. ANNUAL TEMPORAL REPORTING TRENDS (2020-2026Q3 Weber/launch audit)
+    # 5. ANNUAL TEMPORAL REPORTING TRENDS (2020-2026Q3 Weber/launch & route-artifact audit)
     # ------------------------------------------------------------------
     temp_rows = []
     for yr in range(2020, 2027):
@@ -1161,6 +1311,13 @@ def main() -> None:
                     1 for r in jak2_cases.values()
                     if r["year"] == yr and dname in r["drugs"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only"
                 )
+        row["jakafi_route_conflict_All"] = sum(
+            1 for r in jak2_cases.values() if r["year"] == yr and r["route_conflict_jakafi_topical"]
+        )
+        row["jakafi_route_conflict_MPN"] = sum(
+            1 for r in jak2_cases.values()
+            if r["year"] == yr and r["route_conflict_jakafi_topical"] and r["indi_stratum"] == "MPN_Myelofibrosis_PV_Only"
+        )
         temp_rows.append(row)
     temp_df = pd.DataFrame(temp_rows)
     temp_df.to_csv(BASE_DIR / "faers_jak2_temporal_trends.csv", index=False)
@@ -1200,8 +1357,8 @@ def main() -> None:
     print("\n=== TEMPORAL TRENDS (2020-2026Q3) ===")
     print(temp_df.to_string(index=False))
 
-    print("\n=== VERBATIM 2026 DAILYMED SPL LABELS ===")
-    print(label_df[["Brand_Name", "DailyMed_SetID", "SPL_Version", "Effective_Time", "Has_Boxed_Warning", "Label_Wernicke_Encephalopathy", "Label_Herpes_Zoster_Infection", "Label_NMSC_Skin_Cancer", "Label_Hemorrhage", "Label_QTc_Prolongation"]].to_string(index=False))
+    print("\n=== VERBATIM JUNE-JULY 2026 DAILYMED SPL LABELS ===")
+    print(label_df[["Brand_Name", "DailyMed_SetID", "SPL_Version", "Effective_Time", "Has_Boxed_Warning", "Label_Wernicke_Encephalopathy", "Label_Section5_Neuropathy", "Label_Section6_Neuropathy", "Label_ACVR1_Mechanism", "Label_Withdrawal_Rebound"]].to_string(index=False))
 
 
 if __name__ == "__main__":

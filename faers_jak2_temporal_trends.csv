@@ -1,8 +1,8 @@
-Year,Note,ruxolitinib_oral_Global_PS,ruxolitinib_oral_MPN_Only,ruxolitinib_topical_Global_PS,fedratinib_Global_PS,fedratinib_MPN_Only,pacritinib_Global_PS,pacritinib_MPN_Only,momelotinib_Global_PS,momelotinib_MPN_Only
-2020,Full year,7106,4679,10,288,236,0,0,0,0
-2021,Full year,6814,4280,10,322,259,0,0,0,0
-2022,Full year,5365,3006,15,265,159,373,316,0,0
-2023,Full year,5445,2844,1012,186,114,1062,857,50,26
-2024,Full year,5227,2823,976,149,77,706,573,359,229
-2025,Full year,5095,2568,1108,96,64,476,389,619,449
-2026,Q1-Q3 (9 months),1280,422,4272,65,50,339,267,509,298
+Year,Note,ruxolitinib_oral_Global_PS,ruxolitinib_oral_MPN_Only,ruxolitinib_topical_Global_PS,fedratinib_Global_PS,fedratinib_MPN_Only,pacritinib_Global_PS,pacritinib_MPN_Only,momelotinib_Global_PS,momelotinib_MPN_Only,jakafi_route_conflict_All,jakafi_route_conflict_MPN
+2020,Full year,7116,4679,0,288,236,0,0,0,0,2,0
+2021,Full year,6824,4280,0,322,259,0,0,0,0,0,0
+2022,Full year,5372,3006,8,265,159,373,316,0,0,0,0
+2023,Full year,5439,2844,1018,186,114,1062,857,50,26,0,0
+2024,Full year,5234,2824,969,149,77,706,573,359,229,1,1
+2025,Full year,5251,2657,938,96,64,476,389,619,449,166,89
+2026,Q1-Q3 (9 months),4391,2244,900,65,50,339,267,509,298,3362,1822

@@ -13,3 +13,5 @@ T11_NC4_Reject_cis_2S4S_VH032,"Negative control: inactive cis-(2S,4S)-VH032 dias
 T12_NC5_Reject_Methylated_VH032,Negative control: benzylic-methylated (S)-Me-VH032 analogue MUST be rejected,True,Missing unmethylated benzylic-CH2 VH032 core (rejects methylated analogues)
 T13_NC6_Reject_Unassigned_Stereo,Negative control: racemic unassigned stereocenter MUST be flagged,True,"chiral=[(4, '?')]"
 T14_NC7_Reject_Invalid_Valence,Negative control: invalid pentavalent carbon SMILES MUST return None,True,mol=None
+T15_Exact_Crystallized_Warhead_Connectivity,"All 6 PROTAC blueprints preserve exact crystallized CCD warhead connectivity (RXT/U8J, 2TA, I6C 42-atom core, EKT, Q7F)",True,"matched=6/6 (JAK2-DEG-1:RXT/U8J,JAK2-DEG-2:2TA,JAK2-DEG-3:I6C,JAK2-DEG-4:I6C,JAK2-DEG-5:EKT,JAK2-DEG-6:Q7F)"
+T16_NC8_Reject_I6C_Positional_Isomer,Negative control: rearranged 2-methyl-5-heteroaryl 7TEU I6C positional isomer MUST be rejected,True,matches_authentic_42atom_I6C_core=False

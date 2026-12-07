@@ -5,8 +5,9 @@ Preprint strictly from tracked CSV outputs (zero cache reads, zero local user pa
 Authored at exact 7.44-inch US Letter printable width (scale = 1.000):
   - Every Matplotlib text element >= 6.0 pt (above 5.8 pt floor).
   - Single-pass RDKit MolDraw2DCairo PROTAC drawings with highlightAtoms ONLY
-    (highlightBonds=[], zero pixel doubling), uniform fixedBondLength=30,
-    fixedFontSize=32 (>= 6.2 pt atom labels in PDF), and WCAG-AA dark CPK colors.
+    (highlightBonds=[], zero pixel doubling), uniform fixedBondLength=31,
+    fixedFontSize=36 (>= 6.5 pt uppercase atom labels in PDF), and high-contrast
+    black heteroatoms over pastel Warhead blue / Linker amber / E3 emerald halos.
 """
 
 from __future__ import annotations
@@ -97,18 +98,18 @@ def make_fig1_depmap() -> None:
             ax0.plot([xp, xp], [0.68, yv - 0.03], color=col, lw=0.6, alpha=0.55, zorder=2)
 
     ax0.axvline(14.0, color="#DC2626", ls="--", lw=1.1, zorder=4)
-    ax0.text(14.15, 0.14, "V617F (Ex14)\n12/13 upstream", ha="left", va="center", fontsize=6.2, fontweight="bold", color="#991B1B")
+    ax0.text(13.80, 0.14, "V617F (Ex14)\n12/13 upstream", ha="right", va="center", fontsize=6.1, fontweight="bold", color="#991B1B")
     ax0.axvline(17.0, color="#7C3AED", ls=":", lw=1.2, zorder=4)
-    ax0.text(17.15, 0.14, "PCM1–JAK2 bp (Ex17)\n0/9 Avana/KY; 1/4 Humagne", ha="left", va="center", fontsize=6.2, fontweight="bold", color="#5B21B6")
-    ax0.text(21.8, 0.96, "0/13 sgRNAs cut JH1\nkinase domain (Ex 19–25)", ha="center", va="center", fontsize=6.2, fontweight="bold", color="#991B1B", bbox=dict(boxstyle="round,pad=0.22", fc="#FFF1F2", ec="#FCA5A5", lw=0.7))
+    ax0.text(17.20, 0.14, "PCM1–JAK2 (Ex17/18)\n0/9 Avana/KY; 1/4 Humagne (Ex17)", ha="left", va="center", fontsize=6.0, fontweight="bold", color="#5B21B6")
+    ax0.text(21.8, 0.96, "0/13 sgRNAs cut JH1\nkinase domain (Ex 19–25)", ha="center", va="center", fontsize=6.1, fontweight="bold", color="#991B1B", bbox=dict(boxstyle="round,pad=0.22", fc="#FFF1F2", ec="#FCA5A5", lw=0.7))
 
     ax0.set_xlim(2.3, 25.6)
-    ax0.set_ylim(-0.02, 1.24)
+    ax0.set_ylim(-0.02, 1.46)
     ax0.set_xticks(range(3, 26, 2))
     ax0.set_xticklabels([f"Ex{i}" for i in range(3, 26, 2)], fontsize=6.2)
     ax0.set_yticks([])
     ax0.spines["left"].set_visible(False)
-    ax0.legend(loc="upper left", ncol=3, frameon=True, framealpha=0.95, edgecolor="#CBD5E1", fontsize=6.1, handletextpad=0.25, columnspacing=0.8, borderpad=0.22)
+    ax0.legend(loc="upper left", bbox_to_anchor=(0.0, 1.00), ncol=3, frameon=True, framealpha=0.96, edgecolor="#CBD5E1", fontsize=6.1, handletextpad=0.25, columnspacing=0.8, borderpad=0.22)
     ax0.set_title("A. GRCh38 JAK2 (ENST00000381652) Physical sgRNA Map Across Avana, KY & Humagne Libraries (n = 13)", fontsize=7.3)
 
     # Panel B: Receptor-Scaffolding Dichotomy (GE_CSF2RB vs GE_JAK2 in Myeloid + Hodgkin)
@@ -121,7 +122,7 @@ def make_fig1_depmap() -> None:
 
     groups = [
         ("JAK2 V617F (n=4, 3 donors)", m_sub["Biomarker_Stratum"] == "JAK2_V617F_Myeloid", PAL["crimson"], "o", 38),
-        ("CSF2RB-Dep WT AML (5/6 ess.)", m_sub["Biomarker_Stratum"] == "CSF2RB_Dependent_WT_Myeloid", PAL["teal"], "D", 32),
+        ("CSF2RB-Dep WT (5/6 ess.)", m_sub["Biomarker_Stratum"] == "CSF2RB_Dependent_WT_Myeloid", PAL["teal"], "D", 32),
         ("Hodgkin Lymphoma (n=3)", m_sub["Biomarker_Stratum"] == "Hodgkin_PMBCL_9p24_1", PAL["purple"], "^", 34),
         ("Other WT Myeloid (0/32 ess.)", m_sub["Biomarker_Stratum"] == "Other_WT_Myeloid_CSF2RB_Indep", "#94A3B8", "s", 20),
     ]
@@ -131,10 +132,10 @@ def make_fig1_depmap() -> None:
 
     # Zero-collision callout positions inside plot bounds
     ann_b = {
-        "M-07e": (-1.28, -1.36, -0.96, -1.46, "left"),
-        "TF-1": (-1.37, -1.33, -1.62, -1.46, "center"),
-        "SKNO-1": (-1.48, -1.23, -1.60, -0.97, "center"),
-        "Set-2": (-0.79, -0.92, -0.82, -1.16, "center"),
+        "M-07e": (-1.28, -1.36, -1.04, -1.52, "left"),
+        "TF-1": (-1.37, -1.33, -1.66, -1.46, "center"),
+        "SKNO-1": (-1.48, -1.23, -1.62, -0.97, "center"),
+        "Set-2": (-0.79, -0.92, -0.82, -1.11, "center"),
         "MUTZ-8": (-1.20, -0.73, -1.20, -0.95, "center"),
         "CMS": (-1.60, -0.52, -1.62, -0.32, "center"),
         "CMK-11-5": (-1.26, -0.14, -1.32, 0.14, "center"),
@@ -184,7 +185,7 @@ def make_fig1_depmap() -> None:
         f"VHL:  4/8 ess. (med {vhl_e['Median_Chronos']:+.2f})\n"
         f"Wilcoxon p = {crbn_e['Paired_Wilcoxon_CRBN_vs_VHL_p']:.4f}\n"
         f"(Pan-cancer: 0.1% vs 73.3%)\n"
-        f"*Caveat: 2D-normoxia HIF1a"
+        f"*Caveat: 2D-normoxia HIF1α"
     )
     ax2.text(
         0.97, 0.04, box_txt, transform=ax2.transAxes, ha="right", va="bottom", fontsize=5.9,
@@ -211,21 +212,22 @@ def make_fig2_geo_cellgemma() -> None:
     fig = plt.figure(figsize=(7.44, 4.20))
     gs = fig.add_gridspec(1, 2, width_ratios=[1.34, 1.0], wspace=0.52)
 
-    # Panel A: 6-Cohort Empirical Log2FC Heatmap
+    # Panel A: 6-Cohort Empirical Log2FC Heatmap (13 key contrasts including time-matched SET-2 4h)
     ax1 = fig.add_subplot(gs[0, 0])
     contrast_cols = [
-        ("GSE145802_PrimaryPV_CD34_HSC_vs_Healthy", "PV CD34+\nvs Ctrl"),
-        ("GSE229712_HEL_Ruxolitinib_48h_vs_DMSO", "HEL\nRux 48h"),
-        ("GSE229712_HEL_Fedratinib_48h_vs_DMSO", "HEL\nFed 48h"),
-        ("GSE229712_HEL_Momelotinib_48h_vs_DMSO", "HEL\nMmb 48h"),
-        ("GSE229712_HEL_Pacritinib_48h_vs_DMSO", "HEL\nPac 48h"),
-        ("GSE229712_HEL_Itacitinib_JAK1Only_NegCtrl", "HEL Ita\n(JAK1 Ctrl)"),
-        ("GSE69827_SET2_Ruxolitinib_48h_vs_DMSO", "SET-2\nRux 48h"),
-        ("GSE69827_SET2_RuxPersistent_vs_Naive", "SET-2\nRux-Pers"),
-        ("GSE190517_HEL_RuxPersistent_vs_Parental", "HEL\nRuxP"),
-        ("GSE102534_MHHCALL4_Ruxolitinib_24h_vs_Veh", "MHH\nRux 24h"),
-        ("GSE102534_MHHCALL4_CHZ868_TypeII_24h_vs_Veh", "MHH\nCHZ868"),
-        ("GSE351196_Karpas1106P_9p24_Rux_vs_Veh", "K1106P\n9p24 Rux"),
+        ("GSE145802_PrimaryPV_CD34_HSC_vs_Healthy", "PV CD34+ (14v7)"),
+        ("GSE229712_HEL_Ruxolitinib_48h_vs_DMSO", "HEL Rux 48h"),
+        ("GSE229712_HEL_Fedratinib_48h_vs_DMSO", "HEL Fed 48h"),
+        ("GSE229712_HEL_Momelotinib_48h_vs_DMSO", "HEL Mmb 48h"),
+        ("GSE229712_HEL_Pacritinib_48h_vs_DMSO", "HEL Pac 48h"),
+        ("GSE229712_HEL_Itacitinib_JAK1Only_NegCtrl", "HEL Ita (JAK1)"),
+        ("GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h", "SET-2 Rux 4h"),
+        ("GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched", "SET-2 Rux 48h*"),
+        ("GSE69827_SET2_RuxPersistent_vs_Naive", "SET-2 Rux-Pers"),
+        ("GSE190517_HEL_RuxPersistent_vs_Parental", "HEL RuxP"),
+        ("GSE102534_MHHCALL4_Ruxolitinib_24h_vs_Veh", "MHH Rux 24h"),
+        ("GSE102534_MHHCALL4_CHZ868_TypeII_24h_vs_Veh", "MHH CHZ868"),
+        ("GSE351196_Karpas1106P_9p24_Rux_vs_Veh", "K1106P 9p24 Rux"),
     ]
     genes_ord = [
         "CISH", "SOCS2", "PIM1", "BCL2L1", "MYC", "CCND2", "OSM", "DUSP6",
@@ -246,62 +248,64 @@ def make_fig2_geo_cellgemma() -> None:
         for c_i in range(len(contrast_cols)):
             v = mat[r_i, c_i]
             if np.isnan(v):
-                ax1.text(c_i, r_i, "–", ha="center", va="center", fontsize=6.0, color="#64748B")
+                ax1.text(c_i, r_i, "–", ha="center", va="center", fontsize=5.8, color="#64748B")
             else:
                 txt_col = "white" if abs(v) > 1.95 else "#0F172A"
-                v_disp = 0.0 if abs(v) < 0.05 else v
-                ax1.text(c_i, r_i, f"{v_disp:+.1f}", ha="center", va="center", fontsize=5.8, color=txt_col, fontweight="bold" if abs(v) >= 1.0 else "normal")
+                lbl_v = "0.0" if abs(v) < 0.05 else f"{v:+.1f}".replace("-", "−")
+                ax1.text(c_i, r_i, lbl_v, ha="center", va="center", fontsize=5.6, color=txt_col, fontweight="bold" if abs(v) >= 1.0 else "normal")
 
     ax1.axhline(11.5, color="#0F172A", lw=1.2, ls="--")
     ax1.axvline(0.5, color="#0F172A", lw=1.0, ls=":")
     ax1.set_xticks(np.arange(len(contrast_cols)))
-    ax1.set_xticklabels([lbl for _, lbl in contrast_cols], rotation=48, ha="right", fontsize=6.0)
+    ax1.set_xticklabels([lbl for _, lbl in contrast_cols], rotation=44, ha="right", fontsize=5.9)
     ax1.set_yticks(np.arange(len(genes_ord)))
     ax1.set_yticklabels(genes_ord, fontsize=6.2, fontweight="bold")
-    cbar = fig.colorbar(im, ax=ax1, fraction=0.038, pad=0.025)
+    cbar = fig.colorbar(im, ax=ax1, fraction=0.036, pad=0.022)
     cbar.set_label("Empirical Log2FC", fontsize=6.2)
     cbar.ax.tick_params(labelsize=6.0)
     ax1.set_title("A. Six-Cohort Human JAK2/MPN/9p24.1 RNA-seq Atlas", fontsize=7.2)
 
-    # Panel B: Verbatim CellGemma Empirical Calibration
+    # Panel B: Verbatim CellGemma Empirical Calibration (all 5 runs, time-matched 4h + 48h* + CHZ868)
     ax2 = fig.add_subplot(gs[0, 1])
     runs = ["ruxolitinib", "fedratinib", "momelotinib", "JAK2 CRISPR KO", "JAK2 PROTAC degrader"]
-    run_lbls = ["Ruxolitinib\n(30.9% Ribo)", "Fedratinib\n(31.6% Ribo)", "Momelotinib\n(29.0% Ribo)", "CRISPR KO\n(30.9% Ribo)", "PROTAC\n(28.5% Ribo)"]
+    run_lbls = ["Ruxolitinib\n(30.9% Ribo)", "Fedratinib\n(31.3% Ribo)", "Momelotinib\n(29.0% Ribo)", "CRISPR KO\n(30.9% Ribo)", "PROTAC\n(28.5% Ribo)"]
 
-    c_hel = cal[(cal["GEO_Contrast"] == "GSE229712_HEL_Ruxolitinib_48h_vs_DMSO") & (cal["Filter_Mode"] == "all_valid")].set_index("CellGemma_Run")
-    c_set2_all = cal[(cal["GEO_Contrast"] == "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO") & (cal["Filter_Mode"] == "all_valid")].set_index("CellGemma_Run")
-    c_set2_nr = cal[(cal["GEO_Contrast"] == "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO") & (cal["Filter_Mode"] == "no_ribo")].set_index("CellGemma_Run")
+    c_hel = cal[(cal["GEO_Contrast"] == "GSE229712_HEL_Ruxolitinib_48h_vs_DMSO") & (cal["Filter_Mode"] == "no_ribo")].set_index("CellGemma_Run")
+    c_set2_4h = cal[(cal["GEO_Contrast"] == "GSE69827_SET2_Ruxolitinib_4h_vs_DMSO_4h") & (cal["Filter_Mode"] == "no_ribo")].set_index("CellGemma_Run")
+    c_set2_48h = cal[(cal["GEO_Contrast"] == "GSE69827_SET2_Ruxolitinib_48h_vs_DMSO_4h_Unmatched") & (cal["Filter_Mode"] == "no_ribo")].set_index("CellGemma_Run")
     c_chz = cal[(cal["GEO_Contrast"] == "GSE102534_MHHCALL4_CHZ868_TypeII_24h_vs_Veh") & (cal["Filter_Mode"] == "no_ribo")].set_index("CellGemma_Run")
 
     y = np.arange(len(runs))
     h = 0.19
     v_hel = [float(c_hel.at[r, "Directional_Concordance_Pct"]) for r in runs]
-    v_s_all = [float(c_set2_all.at[r, "Directional_Concordance_Pct"]) for r in runs]
-    v_s_nr = [float(c_set2_nr.at[r, "Directional_Concordance_Pct"]) for r in runs]
+    v_s_4h = [float(c_set2_4h.at[r, "Directional_Concordance_Pct"]) for r in runs]
+    v_s_48 = [float(c_set2_48h.at[r, "Directional_Concordance_Pct"]) for r in runs]
     v_chz = [float(c_chz.at[r, "Directional_Concordance_Pct"]) for r in runs]
 
     ax2.axvline(50.0, color="#334155", ls="--", lw=1.0, zorder=1)
-    ax2.barh(y - 1.5 * h, v_hel, height=h, color=PAL["teal"], label="HEL 48h Rux (All)")
-    ax2.barh(y - 0.5 * h, v_s_all, height=h, color=PAL["navy"], label="SET-2 48h Rux (All)")
-    ax2.barh(y + 0.5 * h, v_s_nr, height=h, color=PAL["amber"], label="SET-2 48h Rux (NoRibo)")
-    ax2.barh(y + 1.5 * h, v_chz, height=h, color=PAL["crimson"], label="MHH CHZ868 (NoRibo)")
+    ax2.barh(y - 1.5 * h, v_hel, height=h, color=PAL["teal"], label="HEL 48h Rux (NoRibo)", zorder=3)
+    ax2.barh(y - 0.5 * h, v_s_4h, height=h, color=PAL["navy"], label="SET-2 4h Rux (NoRibo)", zorder=3)
+    ax2.barh(y + 0.5 * h, v_s_48, height=h, color=PAL["amber"], label="SET-2 48h* Rux (NoRibo)", zorder=3)
+    ax2.barh(y + 1.5 * h, v_chz, height=h, color=PAL["crimson"], label="MHH CHZ868 (NoRibo)", zorder=3)
 
+    halo = dict(fc="white", ec="none", pad=0.24, alpha=0.92)
     for i in range(len(runs)):
-        ax2.text(v_hel[i] + 1.3, y[i] - 1.5 * h, f"{v_hel[i]:.0f}%", va="center", ha="left", fontsize=5.9, color=PAL["teal"], fontweight="bold")
-        ax2.text(v_s_nr[i] + 1.3, y[i] + 0.5 * h, f"{v_s_nr[i]:.0f}%", va="center", ha="left", fontsize=5.9, color=PAL["amber"], fontweight="bold")
-        ax2.text(v_chz[i] + 1.3, y[i] + 1.5 * h, f"{v_chz[i]:.0f}%", va="center", ha="left", fontsize=5.9, color=PAL["crimson"], fontweight="bold")
+        ax2.text(v_hel[i] + 1.2, y[i] - 1.5 * h, f"{v_hel[i]:.0f}%", va="center", ha="left", fontsize=5.8, color=PAL["teal"], fontweight="bold", bbox=halo, zorder=6)
+        ax2.text(v_s_4h[i] + 1.2, y[i] - 0.5 * h, f"{v_s_4h[i]:.0f}%", va="center", ha="left", fontsize=5.8, color=PAL["navy"], fontweight="bold", bbox=halo, zorder=6)
+        ax2.text(v_s_48[i] + 1.2, y[i] + 0.5 * h, f"{v_s_48[i]:.0f}%", va="center", ha="left", fontsize=5.8, color=PAL["amber"], fontweight="bold", bbox=halo, zorder=6)
+        ax2.text(v_chz[i] + 1.2, y[i] + 1.5 * h, f"{v_chz[i]:.0f}%", va="center", ha="left", fontsize=5.8, color=PAL["crimson"], fontweight="bold", bbox=halo, zorder=6)
 
     ax2.text(51.5, -0.56, "50% random", fontsize=6.0, color="#334155", style="italic", va="bottom", ha="left")
     ax2.set_yticks(y)
     ax2.set_yticklabels(run_lbls, fontsize=6.1, fontweight="bold")
     ax2.invert_yaxis()
-    ax2.set_xlim(0, 92)
-    ax2.set_ylim(5.15, -0.78)
+    ax2.set_xlim(0, 94)
+    ax2.set_ylim(5.20, -0.78)
     ax2.set_xlabel("Directional Concordance vs. Real GEO DEGs (%)")
     ax2.set_title("B. CellGemma Calibration & Ribo Audit", fontsize=7.2)
-    ax2.legend(loc="lower right", frameon=True, framealpha=0.96, edgecolor="#CBD5E1", fontsize=5.9, borderpad=0.20, labelspacing=0.18)
+    ax2.legend(loc="lower right", frameon=True, framealpha=0.96, edgecolor="#CBD5E1", fontsize=5.8, borderpad=0.20, labelspacing=0.18)
 
-    fig.subplots_adjust(left=0.085, right=0.985, top=0.920, bottom=0.165)
+    fig.subplots_adjust(left=0.085, right=0.985, top=0.920, bottom=0.205)
     out = FIG_DIR / "fig2_jak2_transcriptomics_cellgemma.png"
     fig.savefig(out, dpi=300)
     plt.close(fig)
@@ -316,16 +320,16 @@ def make_fig3_faers() -> None:
     fig = plt.figure(figsize=(7.44, 5.10))
     gs = fig.add_gridspec(2, 2, height_ratios=[1.26, 0.94], width_ratios=[1.05, 1.0], hspace=0.46, wspace=0.68)
 
-    # Panel A: 4-Drug MPN_Myelofibrosis_PV_Only Log-Scale ROR Forest Plot
+    # Panel A: 4-Drug MPN_Myelofibrosis_PV_Only Log-Scale ROR Forest Plot (Purified Clusters)
     ax1 = fig.add_subplot(gs[0, 0])
     mpn = disp[disp["Stratum"] == "MPN_Myelofibrosis_PV_Only"].copy()
     ae_sel = [
         ("Wernicke_Encephalopathy_Thiamine", "Wernicke / Enceph."),
         ("Herpes_Zoster_Opportunistic_Infection", "Zoster / Opp. Inf."),
-        ("NMSC_Skin_Cancer", "NMSC Skin Cancer"),
-        ("GI_Diarrhea_Nausea_Vomiting", "GI Diarrhea / NV"),
+        ("NMSC_Skin_Cancer", "NMSC (excl. Melan.)"),
+        ("GI_Diarrhea_Strict", "GI Diarrhea (Strict)"),
         ("Peripheral_Neuropathy", "Periph. Neuropathy"),
-        ("Withdrawal_Rebound_SIRS", "Withdrawal / SIRS"),
+        ("Withdrawal_Named_PT_Strict", "Withdrawal (Strict)"),
         ("Anemia_Transfusion", "Anemia / Transf."),
     ]
     drugs_plot = [
@@ -351,24 +355,25 @@ def make_fig3_faers() -> None:
     ax1.set_xscale("log")
     ax1.set_xlim(0.038, 16.0)
     ax1.set_yticks(range(len(ae_sel)))
-    ax1.set_yticklabels([lbl for _, lbl in ae_sel], fontsize=6.1, fontweight="bold")
+    ax1.set_yticklabels([lbl for _, lbl in ae_sel], fontsize=6.0, fontweight="bold")
     ax1.set_ylim(7.75, -0.55)
     ax1.set_xlabel("MPN-Restricted ROR (95% CI, log)")
-    ax1.set_title("A. 4-Drug MPN Disproportionality (N = 31,041)", fontsize=7.1)
+    ax1.set_title("A. 4-Drug MPN Disproportionality (N = 30,885)", fontsize=7.1)
     ax1.legend(loc="lower center", ncol=2, frameon=True, framealpha=0.96, edgecolor="#CBD5E1", fontsize=5.9, borderpad=0.20, handletextpad=0.22, columnspacing=0.6)
 
-    # Panel B: Real-World Concomitant DDIs on Oral JAKAFI MPN + Signed THER Initiation Timing
+    # Panel B: Real-World Concomitant DDIs & Transparent Negative Controls (Null + Non-Null!)
     ax2 = fig.add_subplot(gs[0, 1])
     ddi_sel = [
-        ("cyp3a4_azole_inhib", "Hemorrhage_Major_Bleeding", "Azole/3A4i: Bleed (+193d)", PAL["crimson"]),
+        ("fluconazole", "Hemorrhage_Major_Bleeding", "Fluconazole: Bleed (+200d)", PAL["crimson"]),
+        ("pure_azole_inhib", "Hemorrhage_Major_Bleeding", "Pure Azole: Bleed (+190d)", PAL["crimson"]),
+        ("broad_cyp3a4_inhib", "Hemorrhage_Major_Bleeding", "Broad 3A4i: Bleed (+193d)", PAL["crimson"]),
         ("fluconazole", "Thrombocytopenia", "Fluconazole: TCP (+200d)", PAL["crimson"]),
-        ("fluconazole", "Hospitalization", "Fluconazole: Hosp (+200d)", PAL["crimson"]),
-        ("anticoag_antiplatelet", "Hemorrhage_Major_Bleeding", "Antithromb.: Bleed (-336d)", PAL["amber"]),
-        ("anticoag_only", "Hemorrhage_Major_Bleeding", "Anticoag.: Bleed (+88d)", PAL["amber"]),
-        ("cyp3a4_azole_inhib", "Thrombocytopenia", "Azole/3A4i: TCP (+193d)", PAL["purple"]),
-        ("statin_negctrl", "Thrombocytopenia", "Statin Ctrl: TCP (-170d)", PAL["slate"]),
-        ("statin_negctrl", "Herpes_Zoster_Opportunistic_Infection", "Statin Ctrl: Zoster (-170d)", PAL["slate"]),
-        ("levothyroxine_negctrl", "Herpes_Zoster_Opportunistic_Infection", "Levothyr. Ctrl: Zoster (-261d)", PAL["slate"]),
+        ("anticoag_only", "Hemorrhage_Major_Bleeding", "Anticoag. Only: Bleed (+88d)", PAL["amber"]),
+        ("fluconazole", "Hospitalization", "Fluconazole: Hosp (+200d)", PAL["purple"]),
+        ("levothyroxine_negctrl", "Anemia_Transfusion", "Levothyr. Ctrl: Anemia (−261d)", PAL["slate"]),
+        ("statin_negctrl", "Anemia_Transfusion", "Statin Ctrl: Anemia (−170d)", PAL["slate"]),
+        ("levothyroxine_negctrl", "Hemorrhage_Major_Bleeding", "Levothyr. Ctrl: Bleed (−261d)", PAL["slate"]),
+        ("statin_negctrl", "Thrombocytopenia", "Statin Ctrl: TCP (−170d)", PAL["slate"]),
     ]
     ax2.axvline(1.0, color="#334155", ls="--", lw=0.9, zorder=1)
     y2 = np.arange(len(ddi_sel))
@@ -378,55 +383,56 @@ def make_fig3_faers() -> None:
         lo = float(row["OR_CI95_Low"])
         hi = float(row["OR_CI95_High"])
         qv = float(row["BH_FDR_q"])
-        ax2.errorbar(orv, i, xerr=[[orv - lo], [hi - orv]], fmt="o", color=col, ecolor=col, elinewidth=1.0, markersize=4.0, capsize=1.9, zorder=4)
+        ax2.errorbar(orv, i, xerr=[[orv - lo], [hi - orv]], fmt="o", color=col, ecolor=col, elinewidth=1.0, markersize=3.8, capsize=1.8, zorder=4)
         qtxt = f"OR {orv:.2f}*" if qv < 0.05 else f"OR {orv:.2f} (ns)"
-        ax2.text(hi * 1.07, i, qtxt, va="center", ha="left", fontsize=5.9, fontweight="bold" if qv < 0.05 else "normal", color="#0F172A")
+        ax2.text(hi * 1.07, i, qtxt, va="center", ha="left", fontsize=5.8, fontweight="bold" if qv < 0.05 else "normal", color="#0F172A")
 
     ax2.set_xscale("log")
-    ax2.set_xlim(0.55, 13.5)
+    ax2.set_xlim(0.65, 16.5)
     ax2.set_yticks(y2)
-    ax2.set_yticklabels([x[2] for x in ddi_sel], fontsize=6.0, fontweight="bold")
+    ax2.set_yticklabels([x[2] for x in ddi_sel], fontsize=5.85, fontweight="bold")
     ax2.invert_yaxis()
     ax2.set_xlabel("Oral JAKAFI MPN DDI Odds Ratio (95% CI)")
-    ax2.set_title("B. JAKAFI DDIs & Signed THER Timing", fontsize=7.1)
+    ax2.set_title("B. JAKAFI DDIs, Controls & THER Timing", fontsize=7.1)
 
-    # Panel C: Annual FAERS Reporting Volume (2020-2026Q3) — zero legend/annotation collision!
+    # Panel C: Annual FAERS Volume & 2026 JAKAFI Route-Coding Artifact Audit — zero crossings!
     ax3 = fig.add_subplot(gs[1, :])
     yrs = temp["Year"].values
-    ax3.plot(yrs, temp["ruxolitinib_oral_MPN_Only"], "-o", color=PAL["navy"], lw=1.7, ms=4.3, label="JAKAFI Oral MPN (N=20,623)")
-    ax3.plot(yrs, temp["ruxolitinib_topical_Global_PS"], "--D", color=PAL["purple"], lw=1.7, ms=4.3, label="OPZELURA Topical Cream (N=7,405; excluded)")
-    ax3.plot(yrs, temp["pacritinib_MPN_Only"], "-^", color=PAL["amber"], lw=1.5, ms=4.3, label="VONJO Pacritinib MPN (N=2,402)")
-    ax3.plot(yrs, temp["momelotinib_MPN_Only"], "-s", color=PAL["teal"], lw=1.6, ms=4.3, label="OJJAARA Momelotinib MPN (N=1,002)")
-    ax3.plot(yrs, temp["fedratinib_MPN_Only"], ":v", color=PAL["crimson"], lw=1.5, ms=4.3, label="INREBIC Fedratinib MPN (N=959)")
+    ax3.plot(yrs, temp["ruxolitinib_oral_MPN_Only"], "-o", color=PAL["navy"], lw=1.7, ms=4.3, label="JAKAFI Oral MPN (N=22,535*)")
+    ax3.plot(yrs, temp["ruxolitinib_topical_Global_PS"], "--D", color=PAL["purple"], lw=1.6, ms=4.1, label="OPZELURA Cream (N=3,833; excl.)")
+    ax3.plot(yrs, temp["jakafi_route_conflict_All"], ":X", color="#DB2777", lw=1.7, ms=4.6, label="JAKAFI Route Artifact (N=3,531)")
+    ax3.plot(yrs, temp["pacritinib_MPN_Only"], "-^", color=PAL["amber"], lw=1.5, ms=4.1, label="VONJO Pacritinib MPN (N=2,402)")
+    ax3.plot(yrs, temp["momelotinib_MPN_Only"], "-s", color=PAL["teal"], lw=1.6, ms=4.1, label="OJJAARA Momelotinib MPN (N=1,002)")
+    ax3.plot(yrs, temp["fedratinib_MPN_Only"], ":v", color=PAL["crimson"], lw=1.4, ms=4.0, label="INREBIC Fedratinib MPN (N=959)")
 
     ax3.annotate(
-        "2026 Q1–Q3 Topical OPZELURA:\n4,272 (10.1× Oral MPN JAKAFI)",
-        xy=(2026, 4272), xytext=(2024.35, 3680), ha="center", va="center",
-        fontsize=6.1, fontweight="bold", color=PAL["purple"],
-        arrowprops=dict(arrowstyle="->", color=PAL["purple"], lw=0.9),
-        bbox=dict(boxstyle="round,pad=0.22", fc="#FAF5FF", ec="#C4B5FD", lw=0.7),
+        "2026 Q1–Q3 JAKAFI Route='TOPICAL'\nArtifact: 3,362 (1,822 MPN)",
+        xy=(2026, 3362), xytext=(2024.30, 3920), ha="center", va="center",
+        fontsize=6.0, fontweight="bold", color="#BE185D",
+        arrowprops=dict(arrowstyle="->", color="#BE185D", lw=0.9),
+        bbox=dict(boxstyle="round,pad=0.22", fc="#FDF2F8", ec="#F9A8D4", lw=0.7),
     )
-    ax3.annotate("VONJO Weber\npeak (857)", xy=(2023, 857), xytext=(2022.25, 1850), ha="center", fontsize=6.0, color=PAL["amber"], fontweight="bold", arrowprops=dict(arrowstyle="->", color=PAL["amber"], lw=0.7))
-    ax3.annotate("OJJAARA\n449 (2025)", xy=(2025, 449), xytext=(2024.45, 1780), ha="center", fontsize=6.0, color=PAL["teal"], fontweight="bold", arrowprops=dict(arrowstyle="->", color=PAL["teal"], lw=0.7))
+    ax3.annotate("VONJO Weber\npeak (857)", xy=(2023, 857), xytext=(2022.15, 1950), ha="center", fontsize=5.9, color=PAL["amber"], fontweight="bold", arrowprops=dict(arrowstyle="->", color=PAL["amber"], lw=0.75))
+    ax3.annotate("OJJAARA 449 (2025)", xy=(2025, 449), xytext=(2024.56, 770), ha="center", va="center", fontsize=5.8, color=PAL["teal"], fontweight="bold", arrowprops=dict(arrowstyle="->", color=PAL["teal"], lw=0.75), bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.88))
 
     ax3.set_xticks(yrs)
     ax3.set_xticklabels([str(y) if y < 2026 else "2026\n(Q1–Q3)" for y in yrs], fontsize=6.2, fontweight="bold")
     ax3.set_ylabel("Deduplicated PS Cases (N)")
-    ax3.set_ylim(-200, 5950)
-    ax3.set_title("C. Annual FDA FAERS Volume (2020Q1–2026Q3; N = 9,779,939 Surviving Cases; 60,429 DELET Purged)", fontsize=7.2)
-    ax3.legend(loc="upper center", bbox_to_anchor=(0.50, 0.99), ncol=3, frameon=True, framealpha=0.96, edgecolor="#CBD5E1", fontsize=5.8, borderpad=0.20, labelspacing=0.18, columnspacing=0.7, handletextpad=0.25)
+    ax3.set_ylim(-250, 6250)
+    ax3.set_title("C. Annual FDA FAERS Volume & 2026 Route-Coding Artifact (2020Q1–2026Q3; N = 9,779,939 Surviving Cases)", fontsize=7.1)
+    ax3.legend(loc="upper center", bbox_to_anchor=(0.50, 0.995), ncol=3, frameon=True, framealpha=0.96, edgecolor="#CBD5E1", fontsize=5.8, borderpad=0.22, labelspacing=0.18, columnspacing=0.95, handletextpad=0.25)
 
-    fig.subplots_adjust(left=0.145, right=0.980, top=0.935, bottom=0.105)
+    fig.subplots_adjust(left=0.155, right=0.980, top=0.935, bottom=0.105)
     out = FIG_DIR / "fig3_jak2_faers_safety.png"
     fig.savefig(out, dpi=300)
     plt.close(fig)
     print(f"Saved {out.name}")
 
 
-def render_protac_2d(smiles: str, warhead_smarts: str, is_vhl: bool, w_px: int = 1050, h_px: int = 355) -> Image.Image:
+def render_protac_2d(smiles: str, warhead_smarts: str, is_vhl: bool, w_px: int = 980, h_px: int = 370) -> Image.Image:
     """Horizontal PCA-aligned, uniform-scale single-pass rdCoordGen + MolDraw2DCairo 2D
     PROTAC depiction with highlightAtoms ONLY (highlightBonds=[], zero pixel doubling)
-    and WCAG-AA dark CPK heteroatom colors over pastel domain halos.
+    and high-contrast black heteroatoms over pastel Warhead blue / Linker amber / E3 emerald halos.
     """
     mol = Chem.MolFromSmiles(smiles)
     rdCoordGen.AddCoords(mol)
@@ -464,22 +470,14 @@ def render_protac_2d(smiles: str, warhead_smarts: str, is_vhl: bool, w_px: int =
 
     drawer = rdMolDraw2D.MolDraw2DCairo(w_px, h_px)
     opts = drawer.drawOptions()
-    opts.fixedBondLength = 30
-    opts.fixedFontSize = 32
+    opts.fixedBondLength = 29.5
+    opts.fixedFontSize = 35
     opts.bondLineWidth = 2.6
-    opts.padding = 0.06
+    opts.padding = 0.085
     opts.continuousHighlight = False
     opts.circleAtoms = True
     opts.fillHighlights = True
     opts.highlightRadius = 0.42
-    opts.updateAtomPalette({
-        6: (0.08, 0.08, 0.10, 1.0),
-        7: (0.04, 0.16, 0.60, 1.0),
-        8: (0.68, 0.05, 0.05, 1.0),
-        16: (0.48, 0.28, 0.00, 1.0),
-        9: (0.02, 0.42, 0.15, 1.0),
-        17: (0.02, 0.40, 0.15, 1.0),
-    })
     drawer.DrawMolecule(
         mol,
         highlightAtoms=list(atom_cols.keys()),
@@ -522,10 +520,16 @@ def make_fig4_structure_protac() -> None:
         is_jh2 = r["Domain"] == "JH2_Pseudokinase"
         col = PAL["purple"] if is_jh2 else (PAL["crimson"] if r["Conformational_State"] == "DFG-out" else PAL["navy"])
         ax1.plot([sl, sm], [i, i], color="#94A3B8", lw=1.6, zorder=2)
-        ax1.scatter([sm], [i], c=col, s=34, marker="o", zorder=5)
-        ax1.scatter([sl], [i], c="white", edgecolor=col, lw=1.2, s=30, marker="s", zorder=6)
-        if abs(d_tot) >= 13.0:
-            ax1.text(max(sm, sl) + 2.0, i, f"Δtot {d_tot:+.0f}", va="center", ha="left", fontsize=5.8, color="#475569", fontweight="bold")
+        if abs(sm - sl) < 0.05:
+            # Frame filled monomer circle inside slightly larger open lattice square so both markers remain visible
+            ax1.scatter([sl], [i], facecolors="none", edgecolor=col, lw=1.25, s=54, marker="s", zorder=5)
+            ax1.scatter([sm], [i], c=col, s=22, marker="o", zorder=6)
+        else:
+            ax1.scatter([sm], [i], c=col, s=34, marker="o", zorder=5)
+            ax1.scatter([sl], [i], c="white", edgecolor=col, lw=1.2, s=30, marker="s", zorder=6)
+        if abs(d_tot) >= 9.0:
+            dlbl = f"Δtot {d_tot:+.0f}".replace("-", "−")
+            ax1.text(max(sm, sl) + 2.4, i, dlbl, va="center", ha="left", fontsize=5.8, color="#475569", fontweight="bold")
 
     ax1.set_yticks(y1)
     ax1.set_yticklabels([x[1] for x in pdb_sel], fontsize=5.9, fontweight="bold")
@@ -589,14 +593,14 @@ def make_fig4_structure_protac() -> None:
     ax2.set_ylim(2.25, 6.80)
     ax2.set_xlabel("Topological Polar Surface Area (TPSA, Å²)")
     ax2.set_ylabel("Crippen cLogP")
-    ax2.set_title("B. RDKit Physicochemical Space (14/14 Tests)", fontsize=7.2)
+    ax2.set_title("B. RDKit Physicochemical Space (16/16 Tests)", fontsize=7.2)
 
     # Panels C1-C4: Horizontal Uniform-Scale Single-Pass MolDraw2DCairo 2D PROTAC Structures
     showcase = [
-        ("JAK2-DEG-2", gs[1, 0], "C1. JAK2-DEG-2 (JH1 6VNE JAK1-Sparing CRBN; BasN=0)", "Cc1cnc(Nc2ccc(O)cc2)nc1Nc1cccc(S(=O)(=O)NC(C)(C)C)c1", False),
-        ("JAK2-DEG-3", gs[1, 1], "C2. JAK2-DEG-3 (JH1 7TEU Type II DFG-Out CRBN)", "Cc1ccc(-c2ccc3nc(NC(=O)C4CC4)cn3n2)cc1C(=O)Nc1cc(CN2CCNCC2)cc(C(F)(F)F)c1", False),
-        ("JAK2-DEG-5", gs[2, 0], "C3. JAK2-DEG-5 (JH2 V617F 6G3C CRBN; BasN=0, Oral-Like)", "CC(C)CCN1c2nc(Nc3cc(F)c(O)c(F)c3)ncc2N(C)C(=O)C1(C)C", False),
-        ("JAK2-DEG-6", gs[2, 1], "C4. JAK2-DEG-6 (JH2 V617F 8B9E αC-Disruptor VHL)", "Cc1ccsc1CN(C)Cc1nc(N)nc(Nc2ccc(O)cc2)n1", True),
+        ("JAK2-DEG-2", gs[1, 0], "C1. JAK2-DEG-2 (JH1 6VNE Asm1 CRBN; BasN=0)", "Cc1cnc(Nc2ccc(O)cc2)nc1Nc1cccc(S(=O)(=O)NC(C)(C)C)c1", False),
+        ("JAK2-DEG-3", gs[1, 1], "C2. JAK2-DEG-3 (JH1 7TEU Exact I6C Type II CRBN)", "O=C(Nc1cc(CN2CCNCC2)cc(C(F)(F)F)c1)c1ccc(C)c(-c2ccc3nc(NC(=O)C4CC4)cn3n2)c1", False),
+        ("JAK2-DEG-5", gs[2, 0], "C3. JAK2-DEG-5 (Pan-JH2 6G3C CRBN; BasN=0)", "CC(C)CCN1c2nc(Nc3cc(F)c(O)c(F)c3)ncc2N(C)C(=O)C1(C)C", False),
+        ("JAK2-DEG-6", gs[2, 1], "C4. JAK2-DEG-6 (Pan-JH2 8B9E αC-Disruptor VHL)", "Cc1ccsc1CN(C)Cc1nc(N)nc(Nc2ccccc2)n1", True),
     ]
     for cid, slot, title, w_smi, is_vhl in showcase:
         ax = fig.add_subplot(slot)
