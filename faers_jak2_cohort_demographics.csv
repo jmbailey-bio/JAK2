@@ -1,0 +1,11 @@
+Drug,Stratum,N_Cases,Median_Age_Yr,IQR_Age_Yr,Pct_Male_KnownSex,Pct_US_Origin,Death_N,Death_Pct,Hospitalization_N,Hospitalization_Pct,LifeThreatening_N,LifeThreatening_Pct
+ruxolitinib_oral,Global_PS,36334,69.0,22.0,47.8,69.6,5462,15.03,6318,17.39,390,1.07
+ruxolitinib_oral,MPN_Myelofibrosis_PV_Only,20623,72.0,15.0,44.7,69.7,3106,15.06,3733,18.1,256,1.24
+ruxolitinib_oral,GVHD_Only,3272,47.0,42.0,53.3,66.9,522,15.95,686,20.97,51,1.56
+ruxolitinib_topical,Dermatology_Topical_Opzelura_Excluded,7405,66.0,23.0,30.2,76.5,319,4.31,671,9.06,26,0.35
+fedratinib,Global_PS,1371,73.0,12.0,53.1,78.1,188,13.71,291,21.23,27,1.97
+fedratinib,MPN_Myelofibrosis_PV_Only,959,73.0,12.0,53.2,76.7,128,13.35,201,20.96,24,2.5
+pacritinib,Global_PS,2956,73.0,13.0,55.6,99.0,340,11.5,549,18.57,3,0.1
+pacritinib,MPN_Myelofibrosis_PV_Only,2402,73.0,13.0,55.1,99.2,271,11.28,454,18.9,3,0.12
+momelotinib,Global_PS,1537,76.0,11.0,53.7,37.0,263,17.11,347,22.58,31,2.02
+momelotinib,MPN_Myelofibrosis_PV_Only,1002,76.0,10.0,55.4,35.8,187,18.66,270,26.95,28,2.79

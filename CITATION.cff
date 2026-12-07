@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this study, code, or derived datasets, please cite this preprint."
+type: software
+title: "Receptor-Scaffold Genetics, Indication-Stratified Pharmacovigilance, and Structure-Guided JH1/JH2 PROTAC Design for Oncogenic JAK2"
+authors:
+  - family-names: "Bailey"
+    given-names: "Jacob M."
+    orcid: "https://orcid.org/0009-0000-6433-5772"
+    affiliation: "Independent Researcher"
+version: "1.0.0"
+date-released: "2026-12-07"
+license: "CC-BY-4.0"
+repository-code: "https://github.com/jmbailey-bio/JAK2"
+keywords:
+  - JAK2
+  - V617F
+  - myeloproliferative neoplasms
+  - ruxolitinib
+  - fedratinib
+  - pacritinib
+  - momelotinib
+  - pharmacovigilance
+  - FDA FAERS
+  - DepMap
+  - PROTAC
+  - JH2 pseudokinase

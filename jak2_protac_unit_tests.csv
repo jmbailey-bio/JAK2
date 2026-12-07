@@ -1,0 +1,15 @@
+Test_ID,Description,Passed,Detail
+T1_Sanitization,"All 12 compounds parse, sanitize, and yield canonical SMILES & InChIKeys",True,n=12
+T2_Zero_Unassigned_Stereo,Zero unassigned stereocenters across all 12 compounds,True,unassigned_total=0
+T3_Authentic_C4_S_Lenalidomide,All 4 CRBN PROTACs carry authentic C4-(S)-lenalidomide (CH2-adjacent),True,n_crbn=4
+T4_Authentic_Unmethylated_VH032,"Both VHL PROTACs carry authentic unmethylated (2S,4R)-VH032 (CID 89702519)",True,n_vhl=2
+T5_Zero_PAINS_Novel_PROTACs,Strictly 0 PAINS alerts across all 6 crystal-anchored JAK2 PROTACs,True,novel_pains=0
+T6_Dual_Domain_JH1_JH2,Novel PROTAC panel spans both JH1 kinase (n=4) and JH2 V617F pseudokinase (n=2),True,"JH1=4, JH2=2"
+T7_Basic_Amine_Neutralization,Exit-vector linker design eliminates basic aliphatic N in JAK2-DEG-2 vs parent fedratinib and in JH2 JAK2-DEG-5,True,"Fed=1, DEG2=0, DEG5=0"
+T8_NC1_Reject_C5_Lenalidomide,Negative control: C5-lenalidomide regioisomer MUST be rejected,True,Missing C4-substituted isoindolinone (CH2-adjacent) motif
+T9_NC2_Reject_C7_Lenalidomide,Negative control: C7-lenalidomide regioisomer MUST be rejected,True,Missing C4-substituted isoindolinone (CH2-adjacent) motif
+T10_NC3_Reject_R_Lenalidomide,Negative control: (R)-glutarimide lenalidomide epimer MUST be rejected,True,"Glutarimide stereocenter is (R), expected (S)"
+T11_NC4_Reject_cis_2S4S_VH032,"Negative control: inactive cis-(2S,4S)-VH032 diastereomer MUST be rejected",True,"VH032 stereocenters are tLeu(S)/Hyp4(S)/Hyp2(S), expected (S, R, S)"
+T12_NC5_Reject_Methylated_VH032,Negative control: benzylic-methylated (S)-Me-VH032 analogue MUST be rejected,True,Missing unmethylated benzylic-CH2 VH032 core (rejects methylated analogues)
+T13_NC6_Reject_Unassigned_Stereo,Negative control: racemic unassigned stereocenter MUST be flagged,True,"chiral=[(4, '?')]"
+T14_NC7_Reject_Invalid_Valence,Negative control: invalid pentavalent carbon SMILES MUST return None,True,mol=None
