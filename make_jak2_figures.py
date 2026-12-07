@@ -72,27 +72,33 @@ def make_fig1_depmap() -> None:
     # Panel A: GRCh38 JAK2 Exon & Domain Architecture + 13 Physical DepMap sgRNAs
     ax0 = fig.add_subplot(gs[0, :])
     domains = [
-        (3, 9.4, "#DBEAFE", "#1D4ED8", "FERM (Ex 3–9)"),
-        (9.6, 11.4, "#E0E7FF", "#4338CA", "SH2-like\n(Ex 10–11)"),
+        (2.7, 8.4, "#DBEAFE", "#1D4ED8", "FERM (Ex 3–8)"),
+        (9.6, 10.4, "#E0E7FF", "#4338CA", "SH2\n(Ex10)"),
         (11.6, 18.4, "#FEF3C7", "#B45309", "JH2 Pseudokinase (Ex 12–18)"),
         (18.6, 25.0, "#FEE2E2", "#B91C1C", "JH1 Tyrosine Kinase (Ex 19–25)"),
     ]
     for x0, x1, fc, ec, lbl in domains:
         rect = mpatches.FancyBboxPatch((x0, 0.34), x1 - x0, 0.34, boxstyle="round,pad=0.04,rounding_size=0.12", facecolor=fc, edgecolor=ec, lw=1.0)
         ax0.add_patch(rect)
-        ax0.text((x0 + x1) / 2.0, 0.51, lbl, ha="center", va="center", fontsize=6.3, fontweight="bold", color=ec)
+        ax0.text((x0 + x1) / 2.0, 0.51, lbl, ha="center", va="center", fontsize=6.1, fontweight="bold", color=ec)
+    ax0.text(9.0, 0.51, "Lnk", ha="center", va="center", fontsize=5.8, fontweight="bold", color="#64748B")
+    ax0.text(11.0, 0.51, "Lnk", ha="center", va="center", fontsize=5.8, fontweight="bold", color="#64748B")
 
     lib_style = {"Avana": ("#1E3A5F", "o", 0.84), "KY": ("#0D7377", "s", 0.96), "Humagne": ("#6D28D9", "D", 1.08)}
     for lib, (col, mk, yv) in lib_style.items():
         sub = sgrna[sgrna["Library"] == lib].sort_values("GRCh38_Pos")
         xs = sub["Exon_Number"].astype(float).values
+        totals: dict[int, int] = {}
+        for ex in xs:
+            totals[int(ex)] = totals.get(int(ex), 0) + 1
         seen_c: dict[int, int] = {}
         x_plot = []
         for ex in xs:
             k = int(ex)
             cnt = seen_c.get(k, 0)
             seen_c[k] = cnt + 1
-            x_plot.append(ex + (cnt - 0.5) * 0.22 if cnt > 0 else ex)
+            n_k = totals[k]
+            x_plot.append(ex + (cnt - (n_k - 1) / 2.0) * 0.36 if n_k > 1 else ex)
         ax0.scatter(x_plot, [yv] * len(x_plot), c=col, marker=mk, s=26, edgecolor="white", lw=0.5, label=f"{lib} (n={len(sub)})", zorder=5)
         for xp in x_plot:
             ax0.plot([xp, xp], [0.68, yv - 0.03], color=col, lw=0.6, alpha=0.55, zorder=2)
@@ -354,6 +360,9 @@ def make_fig3_faers() -> None:
 
     ax1.set_xscale("log")
     ax1.set_xlim(0.038, 16.0)
+    ax1.set_xticks([0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10])
+    ax1.set_xticklabels(["0.05", "0.1", "0.2", "0.5", "1", "2", "5", "10"], fontsize=6.0)
+    ax1.xaxis.set_minor_formatter(plt.NullFormatter())
     ax1.set_yticks(range(len(ae_sel)))
     ax1.set_yticklabels([lbl for _, lbl in ae_sel], fontsize=6.0, fontweight="bold")
     ax1.set_ylim(7.75, -0.55)
@@ -389,6 +398,9 @@ def make_fig3_faers() -> None:
 
     ax2.set_xscale("log")
     ax2.set_xlim(0.65, 16.5)
+    ax2.set_xticks([1, 2, 3, 5, 10, 15])
+    ax2.set_xticklabels(["1", "2", "3", "5", "10", "15"], fontsize=6.0)
+    ax2.xaxis.set_minor_formatter(plt.NullFormatter())
     ax2.set_yticks(y2)
     ax2.set_yticklabels([x[2] for x in ddi_sel], fontsize=5.85, fontweight="bold")
     ax2.invert_yaxis()
@@ -399,7 +411,7 @@ def make_fig3_faers() -> None:
     ax3 = fig.add_subplot(gs[1, :])
     yrs = temp["Year"].values
     ax3.plot(yrs, temp["ruxolitinib_oral_MPN_Only"], "-o", color=PAL["navy"], lw=1.7, ms=4.3, label="JAKAFI Oral MPN (N=22,535*)")
-    ax3.plot(yrs, temp["ruxolitinib_topical_Global_PS"], "--D", color=PAL["purple"], lw=1.6, ms=4.1, label="OPZELURA Cream (N=3,833; excl.)")
+    ax3.plot(yrs, temp["ruxolitinib_topical_Global_PS"], "--D", color=PAL["purple"], lw=1.6, ms=4.1, label="Topical Ruxolitinib (N=3,833; 3,504 OPZELURA)")
     ax3.plot(yrs, temp["jakafi_route_conflict_All"], ":X", color="#DB2777", lw=1.7, ms=4.6, label="JAKAFI Route Artifact (N=3,531)")
     ax3.plot(yrs, temp["pacritinib_MPN_Only"], "-^", color=PAL["amber"], lw=1.5, ms=4.1, label="VONJO Pacritinib MPN (N=2,402)")
     ax3.plot(yrs, temp["momelotinib_MPN_Only"], "-s", color=PAL["teal"], lw=1.6, ms=4.1, label="OJJAARA Momelotinib MPN (N=1,002)")
@@ -429,7 +441,7 @@ def make_fig3_faers() -> None:
     print(f"Saved {out.name}")
 
 
-def render_protac_2d(smiles: str, warhead_smarts: str, is_vhl: bool, w_px: int = 980, h_px: int = 370) -> Image.Image:
+def render_protac_2d(smiles: str, warhead_smarts: str, is_vhl: bool, w_px: int = 1040, h_px: int = 392) -> Image.Image:
     """Horizontal PCA-aligned, uniform-scale single-pass rdCoordGen + MolDraw2DCairo 2D
     PROTAC depiction with highlightAtoms ONLY (highlightBonds=[], zero pixel doubling)
     and high-contrast black heteroatoms over pastel Warhead blue / Linker amber / E3 emerald halos.
@@ -470,10 +482,10 @@ def render_protac_2d(smiles: str, warhead_smarts: str, is_vhl: bool, w_px: int =
 
     drawer = rdMolDraw2D.MolDraw2DCairo(w_px, h_px)
     opts = drawer.drawOptions()
-    opts.fixedBondLength = 29.5
-    opts.fixedFontSize = 35
+    opts.fixedBondLength = 30.0
+    opts.fixedFontSize = 42
     opts.bondLineWidth = 2.6
-    opts.padding = 0.085
+    opts.padding = 0.065
     opts.continuousHighlight = False
     opts.circleAtoms = True
     opts.fillHighlights = True
@@ -554,8 +566,13 @@ def make_fig4_structure_protac() -> None:
         basn = int(r["Basic_Aliphatic_N"])
         col = "#DC2626" if basn >= 1 else "#15803D"
         mk = "^" if is_ref else "o"
-        sz = 36 if is_ref else 50
-        ax2.scatter(r["TPSA"], r["cLogP"], s=sz, c=col, marker=mk, edgecolor="white", lw=0.6, zorder=5)
+        if r["ID"] == "JAK2-DEG-3":
+            ax2.scatter(r["TPSA"], r["cLogP"], s=88, facecolors="none", edgecolors=col, marker="o", lw=1.45, zorder=6)
+        elif r["ID"] == "JAK2-DEG-1":
+            ax2.scatter(r["TPSA"], r["cLogP"], s=34, c=col, marker="o", edgecolor="white", lw=0.6, zorder=5)
+        else:
+            sz = 36 if is_ref else 50
+            ax2.scatter(r["TPSA"], r["cLogP"], s=sz, c=col, marker=mk, edgecolor="white", lw=0.6, zorder=5)
 
     cmap_df = cand.set_index("ID")
     # Every callout strictly separated with thin leader lines where dense

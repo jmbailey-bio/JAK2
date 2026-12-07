@@ -81,7 +81,7 @@ FIGURE_CAPTIONS = {
         "(+193 d), and anticoagulant (+88 d) associations alongside non-null levothyroxine/statin anemia (OR 1.45–1.62) "
         "and bleeding (OR 1.41) controls and null statin thrombocytopenia (OR 1.05). (C) Annual FAERS trajectories "
         "(*22,534 of 22,535 oral MPN JAKAFI cases fall in 2020–2026; 1 pre-2020 fda_dt record) exposing 3,531 oral "
-        "JAKAFI reports miscoded route='TOPICAL' (3,362 in 2026Q1–Q3) versus steady OPZELURA cream (N = 3,833)."
+        "JAKAFI reports miscoded route='TOPICAL' (3,362 in 2026Q1–Q3) versus steady topical ruxolitinib (N = 3,833; 3,504 explicit OPZELURA)."
     ),
     "figures/fig4_jak2_structure_protac.png": (
         "Figure 4. 18-Crystal Atomic-Resolution Human JAK2 Structural Atlas (1.30–2.65 Å, Biological Assembly 1) "
