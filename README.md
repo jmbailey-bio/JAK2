@@ -1,5 +1,7 @@
 # Receptor-Scaffold Genetics, Indication-Stratified Pharmacovigilance, and Structure-Guided JH1/JH2 PROTAC Design for Oncogenic JAK2
 
+Not yet passed internal AI review.
+
 [![Verified Reproducible](https://github.com/jmbailey-bio/JAK2/actions/workflows/verify.yml/badge.svg)](https://github.com/jmbailey-bio/JAK2/actions/workflows/verify.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24939746.svg)](https://doi.org/10.5281/zenodo.24939746)
 
